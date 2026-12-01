@@ -222,7 +222,8 @@ def main() -> None:
               '@': path.resolve(__dirname, './src'),
             },
           },
-          server: { port: __FE_PORT__ },
+          // GRANIAN_HOST (also read by the granian CLI) moves the dev server to a LAN address, e.g. a remote dev box
+          server: { host: process.env.GRANIAN_HOST, port: __FE_PORT__ },
         })
         """.replace("__FE_PORT__", str(fe_port)),
     )
@@ -479,7 +480,8 @@ def main() -> None:
         import { client } from './generated/client.gen'
 
         client.setConfig({
-          baseUrl: import.meta.env.VITE_API_URL ?? 'http://localhost:__BE_PORT__',
+          // the backend runs on the machine the page was loaded from (localhost, or GRANIAN_HOST's address)
+          baseUrl: import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:__BE_PORT__`,
           credentials: 'include',
         })
         """.replace("__BE_PORT__", str(be_port)),
@@ -730,7 +732,9 @@ def main() -> None:
     write(
         fe / ".env.example",
         """\
-        VITE_API_URL=http://localhost:__BE_PORT__
+        # Unset: the client calls the backend on the host the page was loaded from (works from another machine too).
+        # Set it only to point the frontend at a differently hosted backend.
+        # VITE_API_URL=http://localhost:__BE_PORT__
         """.replace("__BE_PORT__", str(be_port)),
     )
 
@@ -764,12 +768,26 @@ def main() -> None:
     write(
         be / "config.py",
         """\
+        import os
+
+        from pydantic import Field
         from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+        def _default_cors_origins() -> list[str]:
+            origins = ["http://localhost:__FE_PORT__"]
+            # GRANIAN_HOST (also read by the granian CLI) puts the dev servers on a LAN address; a wildcard
+            # address says nothing about the browser's address, so set CORS_ORIGINS for that
+            host = os.environ.get("GRANIAN_HOST")
+            if host and host not in ("0.0.0.0", "::"):
+                origins.append(f"http://[{host}]:__FE_PORT__" if ":" in host else f"http://{host}:__FE_PORT__")
+            return origins
+
 
         class Settings(BaseSettings):
             model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-            cors_origins: list[str] = ["http://localhost:__FE_PORT__"]
+            cors_origins: list[str] = Field(default_factory=_default_cors_origins)
 
         settings = Settings()
         """.replace("__FE_PORT__", str(fe_port)),
@@ -1168,6 +1186,16 @@ def main() -> None:
                 return s.getsockname()[1]
 
 
+        def _local_url(port: int) -> str:
+            """Where the backend answers: GRANIAN_HOST (also read by the granian CLI) if set, else loopback."""
+            host = os.environ.get("GRANIAN_HOST") or "127.0.0.1"
+            if host == "0.0.0.0":
+                host = "127.0.0.1"
+            elif host == "::":
+                host = "::1"
+            return f"http://[{host}]:{port}" if ":" in host else f"http://{host}:{port}"
+
+
         def _state_path(db_name: str) -> Path:
             # One state file per isolated database -- naturally one per project+branch
             # (see pgdevkit.testdb.workspace_db_name), so two worktrees on different
@@ -1224,7 +1252,7 @@ def main() -> None:
                 print(f"Reusing existing build at {dist_dir} (pass --rebuild to force a fresh one).")
 
             port = args.port or int(os.environ.get("BACKEND_PORT") or 0) or _free_port()
-            base_url = f"http://127.0.0.1:{port}"
+            base_url = _local_url(port)
 
             env = os.environ.copy()
             env.update(db_env)
