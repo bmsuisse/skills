@@ -77,6 +77,10 @@ applies as usual, which also holds when the line has more than one publishing co
 value. Only the publishing command's own flags are read. Fix branches into `main` (`fix/*`, `hotfix/*`) are not
 promotions and still need a review.
 
+Help invocations (`bdt pr publish --help`, `gh pr merge -h`) only print usage and never trip the gate. The help flag
+must be the last word of the same simple command as the publish words (`bdt pr publish && foo --help` is
+still gated, as is any command with quotes, `#`, `$`, backticks, parentheses or a heredoc).
+
 Matching is done on shell-tokenized words (via shlex), not a raw substring/regex
 search over the whole command string. This means a phrase like "bdt pr publish"
 sitting inside a quoted --description, commit message, or grep pattern is a single
@@ -98,6 +102,10 @@ from pathlib import Path
 # Accepts the built-in /code-review and BMS's /bms-code-review, optionally plugin-prefixed
 # ("plugin:code-review").
 CODE_REVIEW_SKILL = re.compile(r'"skill"\s*:\s*"(?:[^"]*:)?(?:bms-)?code-review(?::[^"]*)?"')
+
+
+HELP_FLAGS = {"-h", "--help"}
+NON_PLAIN_SHELL = re.compile(r"""['"`$()#]|<<""")
 
 
 def tokenize(command: str) -> list[str]:
@@ -275,6 +283,19 @@ def is_promotion_pr(command: str, cwd: str) -> bool:
         return False
     source, target = pr_branches(tokens, cwd)
     return source in PROMOTION_BRANCHES and target in PROMOTION_BRANCHES and source != target
+
+
+def publishes_pr(command: str) -> bool:
+    """True when `command` publishes a PR. A simple command ending in `-h`/`--help` only prints usage, so it does not.
+
+    That exemption relies on the shell splitter, which can mis-split quotes, comments, heredocs and substitutions
+    (hiding a publish, or carrying a help flag over from another command). Only a plain command line gets it; anything
+    with such characters is matched as a whole, without any exemption.
+    """
+    segments = [] if NON_PLAIN_SHELL.search(command) else [w for w, _ in split_simple_commands(command) if w]
+    if not segments:
+        return is_pr_publish_command(tokenize(command))
+    return any(is_pr_publish_command(words) and words[-1] not in HELP_FLAGS for words in segments)
 
 
 # --- review through the codex CLI -----------------------------------------------------------------------------
@@ -752,7 +773,7 @@ def main() -> None:
         return
 
     command = data.get("tool_input", {}).get("command", "")
-    if not is_pr_publish_command(tokenize(command)):
+    if not publishes_pr(command):
         # Catch a codex review that could never count (`codex review | tail`, `codex exec ...; echo done`, `... &`
         # without `-o`) before it runs, instead of at publish time when the review is already spent. Harmless once
         # a review has been accepted this session.

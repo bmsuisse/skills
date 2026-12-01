@@ -73,6 +73,39 @@ def test_denies_without_review(tmp_path: Path, skill: str | None) -> None:
     assert_denied(run_hook(transcript_with(tmp_path, skill)))
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "bdt pr publish --help",
+        "bdt pr publish -h",
+        "bdt pr create --no-draft --help",
+        "az repos pr update --id 1 --status completed --help",
+        "gh pr merge --help",
+        "cd repo && gh pr create -h",
+    ],
+)
+def test_allows_help_invocations_without_review(tmp_path, command):
+    assert run_hook(transcript_with(tmp_path, None), command) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "bdt pr publish && git log --help",
+        "git log --help; bdt pr publish",
+        "bdt pr publish; echo -h",
+        "bdt pr publish --help me",
+        "echo '<<EOF'\nbdt pr publish",
+        "echo --help # note\nbdt pr publish",
+        "bdt pr publish # --help",
+        "az repos pr update --id 1 --title ';' --status completed",
+        "echo $( gh pr merge 7 ) --help",
+    ],
+)
+def test_denies_publish_when_help_flag_belongs_to_another_command(tmp_path, command):
+    assert_denied(run_hook(transcript_with(tmp_path, None), command))
+
+
 # --- reviews done through the codex CLI --------------------------------------------------------------------------
 
 REVIEW_PROMPT = "Use the bms-code-review skill (full mode, --full) on the diff against origin/main. Review only."
