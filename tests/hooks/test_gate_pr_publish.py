@@ -98,6 +98,8 @@ def test_allows_help_invocations_without_review(tmp_path, command):
         "echo '<<EOF'\nbdt pr publish",
         "echo --help # note\nbdt pr publish",
         "bdt pr publish # --help",
+        "az repos pr update --id 1 --title ';' --status completed",
+        "echo $( gh pr merge 7 ) --help",
     ],
 )
 def test_denies_publish_when_help_flag_belongs_to_another_command(tmp_path, command):

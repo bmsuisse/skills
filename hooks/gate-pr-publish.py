@@ -79,7 +79,7 @@ promotions and still need a review.
 
 Help invocations (`bdt pr publish --help`, `gh pr merge -h`) only print usage and never trip the gate. The help flag
 must be the last word of the same simple command as the publish words (`bdt pr publish && foo --help` is
-still gated, as is any command containing a `#` or a heredoc).
+still gated, as is any command with quotes, `#`, `$`, backticks, parentheses or a heredoc).
 
 Matching is done on shell-tokenized words (via shlex), not a raw substring/regex
 search over the whole command string. This means a phrase like "bdt pr publish"
@@ -105,6 +105,7 @@ CODE_REVIEW_SKILL = re.compile(r'"skill"\s*:\s*"(?:[^"]*:)?(?:bms-)?code-review(
 
 
 HELP_FLAGS = {"-h", "--help"}
+NON_PLAIN_SHELL = re.compile(r"""['"`$()#]|<<""")
 
 
 def tokenize(command: str) -> list[str]:
@@ -287,11 +288,11 @@ def is_promotion_pr(command: str, cwd: str) -> bool:
 def publishes_pr(command: str) -> bool:
     """True when `command` publishes a PR. A simple command ending in `-h`/`--help` only prints usage, so it does not.
 
-    That exemption relies on the shell splitter. Heredocs and `#` comments are where it can mis-split a line (hiding
-    a publish, or carrying a help flag over from another command), so a command with either is matched as a whole,
-    without any exemption.
+    That exemption relies on the shell splitter, which can mis-split quotes, comments, heredocs and substitutions
+    (hiding a publish, or carrying a help flag over from another command). Only a plain command line gets it; anything
+    with such characters is matched as a whole, without any exemption.
     """
-    segments = [] if "#" in command or "<<" in command else [w for w, _ in split_simple_commands(command) if w]
+    segments = [] if NON_PLAIN_SHELL.search(command) else [w for w, _ in split_simple_commands(command) if w]
     if not segments:
         return is_pr_publish_command(tokenize(command))
     return any(is_pr_publish_command(words) and words[-1] not in HELP_FLAGS for words in segments)
