@@ -90,7 +90,15 @@ def test_allows_help_invocations_without_review(tmp_path, command):
 
 @pytest.mark.parametrize(
     "command",
-    ["bdt pr publish && git log --help", "git log --help; bdt pr publish", "bdt pr publish; echo -h"],
+    [
+        "bdt pr publish && git log --help",
+        "git log --help; bdt pr publish",
+        "bdt pr publish; echo -h",
+        "bdt pr publish --help me",
+        "echo '<<EOF'\nbdt pr publish",
+        "echo --help # note\nbdt pr publish",
+        "bdt pr publish # --help",
+    ],
 )
 def test_denies_publish_when_help_flag_belongs_to_another_command(tmp_path, command):
     assert_denied(run_hook(transcript_with(tmp_path, None), command))

@@ -77,8 +77,9 @@ applies as usual, which also holds when the line has more than one publishing co
 value. Only the publishing command's own flags are read. Fix branches into `main` (`fix/*`, `hotfix/*`) are not
 promotions and still need a review.
 
-Help invocations (`bdt pr publish --help`, `gh pr merge -h`) only print usage and never trip the gate; the help flag
-must belong to the same simple command as the publish words (`bdt pr publish && foo --help` is still gated).
+Help invocations (`bdt pr publish --help`, `gh pr merge -h`) only print usage and never trip the gate. The help flag
+must be the last word of the same simple command as the publish words (`bdt pr publish && foo --help` is
+still gated, as is any command containing a `#` or a heredoc).
 
 Matching is done on shell-tokenized words (via shlex), not a raw substring/regex
 search over the whole command string. This means a phrase like "bdt pr publish"
@@ -128,8 +129,6 @@ def token_after(tokens: list[str], target: str) -> str | None:
 
 
 def is_pr_publish_command(tokens: list[str]) -> bool:
-    if HELP_FLAGS & set(tokens):  # `bdt pr publish --help` only prints usage
-        return False
     if has_subsequence(tokens, ["bdt", "pr", "publish"]):
         return True
     if has_subsequence(tokens, ["bdt", "pr", "create"]) and "--no-draft" in tokens:
@@ -286,9 +285,16 @@ def is_promotion_pr(command: str, cwd: str) -> bool:
 
 
 def publishes_pr(command: str) -> bool:
-    """True when any simple command of `command` publishes a PR (help invocations of one do not)."""
-    segments = [words for words, _ in split_simple_commands(command) if words]
-    return any(is_pr_publish_command(words) for words in segments or [tokenize(command)])
+    """True when `command` publishes a PR. A simple command ending in `-h`/`--help` only prints usage, so it does not.
+
+    That exemption relies on the shell splitter. Heredocs and `#` comments are where it can mis-split a line (hiding
+    a publish, or carrying a help flag over from another command), so a command with either is matched as a whole,
+    without any exemption.
+    """
+    segments = [] if "#" in command or "<<" in command else [w for w, _ in split_simple_commands(command) if w]
+    if not segments:
+        return is_pr_publish_command(tokenize(command))
+    return any(is_pr_publish_command(words) and words[-1] not in HELP_FLAGS for words in segments)
 
 
 # --- review through the codex CLI -----------------------------------------------------------------------------
