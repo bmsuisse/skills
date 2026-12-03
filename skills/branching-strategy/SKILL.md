@@ -29,7 +29,7 @@ against the rules below before changing anything.
 
 1. **`dev` is the base for all work.** Branch and worktree off `dev` (`bdt worktree <name>` already defaults
    to it), PR into `dev`. Make `dev` the repository's default branch so tools and humans target it without
-   thinking. `test` and `main` only ever receive promotions (plus fixes to `main`, rule 7). The one
+   thinking. `test` and `main` only ever receive promotions (plus fixes and ports to `main`, rule 7). The one
    exception to "branch off `dev`" is a production fix, which branches off `main`.
 2. **`dev`, `test` and `main` all carry a build policy.** Required, blocking, no direct pushes. It matters
    on `test` and `main` even though tests are skipped there: it forces every change through a PR, it still
@@ -59,14 +59,20 @@ against the rules below before changing anything.
    change labeled `test-visits` that quietly broke `customers` is caught here, not in production. Run it
    even when `dev` hasn't changed (`always: true`), because drift in data, dependencies and the environment
    breaks tests too.
-6. **Promotion order is `dev` -> `test` -> `main`.** No skipping `test`. Opening the `dev` -> `test` PR is
+6. **Promotion order is `dev` -> `test` -> `main`.** No skipping `test`, unless the code ran on `uat` or `stage` (rule 8). Opening the `dev` -> `test` PR is
    what a human does when `test` is needed sooner than the nightly, or to mark a release candidate.
-7. **PRs into `main` are only allowed for fixes.** Two shapes qualify: the promotion `test` -> `main`, and a
-   fix branch (`fix/...` or `hotfix/...`) for something broken in production, **cut from `main`** so it
-   doesn't drag unreleased `dev` work into production. A fix branch is *not* covered
-   by rule 4 — its code hasn't been tested anywhere yet — so it runs tests like any other PR, with labels, and `bdt ci plan` checks that it was cut from `main`.
-   After it merges, merge `main` back into `dev` (a `main` -> `dev` promotion PR, no tests) so the fix
-   isn't lost or reverted by the next promotion. Features, refactors and chores never target `main`.
+7. **PRs into `main` only carry code that ran on a real test server, or fixes.** Three shapes: a promotion
+   (`test` -> `main`, or `uat` / `stage` -> `main`, rule 8); a fix branch (`fix/...`, `hotfix/...`) for something
+   broken in production, **cut from `main`** so it doesn't drag unreleased `dev` work into production; a
+   `cherry/<topic>-to-main` port, a subset of `test`, `uat` or `stage` cherry-picked (never merged) onto a branch cut
+   from `main`. Fixes and ports are *not* covered by rule 4, their code hasn't been tested together anywhere: a fix runs
+   tests like any other PR, with labels; a port runs the full suite whatever its label (`bdt pr create` still wants
+   one: `test-full`). `bdt ci plan` checks the base. After one merges, merge `main` back into `dev` (a `main` -> `dev`
+   promotion PR, no tests) so it isn't lost or reverted by the next promotion. Features, refactors and chores never target `main`.
+8. **`uat` and `stage` are optional extra environments, outside the flow** (`bdt ci plan` >= 1.13.0). `uat` is a stable
+   acceptance-test environment with separate data, `stage` is production with another UI version. Same build policy;
+   any PR may target them, no base check: from `dev`, `test`, `main` or each other it is a promotion (no tests),
+   `cherry/*` runs the full suite, anything else is tested by its labels. Neither goes into `test`.
 
 ### What runs where
 
@@ -74,12 +80,13 @@ against the rules below before changing anything.
 |---|---|---|---|
 | feature -> `dev` | all | areas from labels (inferred if unlabeled) | yes |
 | fix -> `main` | all | areas from labels (inferred if unlabeled) | yes |
-| `dev` -> `test`, `test` -> `main`, `main` -> `dev` | all | skipped | yes |
+| `cherry/*` -> `main` / `uat` / `stage` | all | **all areas** | yes |
+| promotions (`dev` -> `test` -> `main`, `main` -> `dev`, into `uat` / `stage`, `uat` / `stage` -> `main`) | all | skipped | yes |
 | push to `test` / `main` (after merge) | build | skipped | deploys to its environment |
 | nightly on `dev`, or any manual run (also on `test` / `main`) | all | **all areas** | nightly: then deploys `dev` to `test` env |
 
 A PR from a feature branch into `test` is a mistake, not a variant: it would put untested code on `test`.
-`bdt ci plan` fails the build for it, same as for rule 7.
+`bdt ci plan` fails the build for it, same as for `main` (rule 7).
 
 ## Splitting tests by area
 
@@ -144,16 +151,11 @@ dir = "tests/e2e"               # flat folder: map the test files to areas inste
 areas = { chat = ["test_chat*.py"], review = ["test_review_*.py"] }  # unmatched files form the area `shared`
 ```
 
-Order of decision (the step logs the reason):
-
-1. Not a PR: the CI run after a push to `test` / `main` runs nothing. The nightly, manual runs (also on
-   `test` / `main`), other branches and forks run everything.
-2. Branch flow: promotions run nothing; `fix/*` / `hotfix/*` into `main` are tested and must be cut from `main`
-   (needs `fetchDepth: 0`; skipped with a warning in a shallow checkout); any other PR into `test` / `main`
-   fails the build.
-3. Labels decide. Without a usable one the changed files do: only `non_code` -> nothing, only area tests ->
-   those areas, anything else -> everything.
-4. Anything unreadable runs everything.
+Order of decision (the step logs the reason; full text in the devtools README): a push to `test` / `main` runs
+nothing, nightly, manual, other-branch and fork runs everything; the branch flow of rules 4, 7 and 8 (promotions run nothing, fix and
+port branches must be cut from `main`, which needs `fetchDepth: 0`, any other PR into `test` / `main` fails the build);
+then the labels, and without a usable one the changed files (only `non_code` -> nothing, only area tests -> those areas,
+anything else -> everything); anything unreadable runs everything.
 
 Outputs: `runTests`, and per tier `<tier>Run`, `<tier>Areas`, `<tier>Paths`. A tier you don't split by area
 (e.g. flat unit tests) is simply gated on `runTests`.
@@ -165,13 +167,13 @@ content in different commits, so every later promotion conflicts again). `bdt pr
 containing [bmsuisse/devtools#116](https://github.com/bmsuisse/devtools/pull/116)) applies this by default, so
 the recipes need no flags:
 
-- A PR whose **source** is a long-lived branch (`dev`, `develop`, `test`, `main`, `master`, `release/*`; so
-  promotions and the `main` -> `dev` back-merge) gets a merge commit and its source branch is kept.
+- A PR whose **source** is a long-lived branch (`dev`, `develop`, `test`, `uat`, `stage`, `main`, `master`, `release/*`;
+  so promotions and the `main` -> `dev` back-merge) gets a merge commit and its source branch is kept.
 - Any other source (feature, `fix/...`, `hotfix/...`) is squashed and its source branch deleted on completion
   (Azure DevOps completion options; on GitHub only the auto-merge method is set, deleting branches is the
   repo's "automatically delete head branches" setting).
 - The rule is by *source* branch, not target, so a `fix/...` -> `main` PR squashes while `main` -> `dev` does not.
-- Different long-lived branches: `[tool.bdt.pr] long_lived_branches = ["dev", "test", "main", "staging"]`
+- Different long-lived branches: `[tool.bdt.pr] long_lived_branches = ["dev", "test", "uat", "stage", "main"]`
   (case-insensitive globs; replaces the default list).
 - Opt out per PR with `--squash false` / `--delete-source-branch false`, e.g. for a stacked PR whose source is
   another open PR's target (not detected).
@@ -185,11 +187,10 @@ opened in the portal follows the same rule; `bdt` only covers PRs it creates.
 2. Test layout: split unit and E2E tests into `tests/unit/<area>/` and `tests/e2e/<area>/`. Add
    `[tool.bdt.ci.plan]` to `pyproject.toml` (and optionally `scope_labels`), and `bmsdna-devtools>=0.50.0` as a
    dev dependency.
-3. Pipeline (`references/pipeline.md`): `UV_NO_BUILD=1` variable, a `Plan` stage running `bdt ci plan` (checkout with `fetchDepth: 0`), unit and
-   E2E stages gated on its outputs (pytest with `--maxfail=3` to stop early and `--durations=20
-   --durations-min=1.0` to log the slowest tests), compile-time variables only for environment and deploy, a
-   nightly schedule on `dev` that runs everything and deploys to `test` when green, and deploy-only runs for
-   pushes to `test`/`main`.
+3. Pipeline (`references/pipeline.md`): `UV_NO_BUILD=1` variable, a `Plan` stage running `bdt ci plan` (checkout with
+   `fetchDepth: 0`), unit and E2E stages gated on its outputs (pytest with `--maxfail=3 --durations=20
+   --durations-min=1.0`), compile-time variables only for environment and deploy, a nightly schedule on `dev` that
+   runs everything and deploys to `test` when green, and deploy-only runs for pushes to `test`/`main`.
 4. Policies (`references/azure-devops-policies.md`): build validation on `dev`, `test`, `main` pointing at that
    pipeline; reviewer minimums; no bypass. Plus approvers on the `Test` and `Production` environments the
    deploy job uses (documented there; set in the portal).
@@ -197,11 +198,10 @@ opened in the portal follows the same rule; `bdt` only covers PRs it creates.
    the available area labels. Squash/delete-source need no flags (see "Merge strategy with `bdt`").
 6. Write the model into the repo's `AGENTS.md`/`CLAUDE.md` in a few lines (base branch, labels, fixes-only
    `main`) — agents and new colleagues read that, not this skill.
-7. Verify with a dry run per case: a labeled feature PR into `dev` runs only its areas (unit and E2E; try
-   `uv run bdt ci plan --pr-source feat/x --pr-target dev --label test-orders` locally); an unlabeled one gets
-   its areas inferred; a `dev` -> `test` PR skips tests but runs the build; a feature PR into `main` is rejected; a manual run of the
-   pipeline on `dev` behaves like the nightly (runs everything and, on green and after approval,
-   deploys to `test`).
+7. Verify with a dry run per case (`uv run bdt ci plan --pr-source feat/x --pr-target dev --label test-orders`): a
+   labeled feature PR into `dev` runs only its areas, an unlabeled one gets them inferred, a `dev` -> `test` PR skips
+   tests but runs the build, a feature PR into `main` is rejected; a manual run on `dev` behaves like the nightly
+   (everything, then deploy to `test` after approval).
 
 ## Gotchas
 
