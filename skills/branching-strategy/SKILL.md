@@ -29,7 +29,7 @@ against the rules below before changing anything.
 
 1. **`dev` is the base for all work.** Branch and worktree off `dev` (`bdt worktree <name>` already defaults
    to it), PR into `dev`. Make `dev` the repository's default branch so tools and humans target it without
-   thinking. `test` and `main` only ever receive promotions (plus fixes to `main`, rule 7). The one
+   thinking. `test` and `main` only ever receive promotions (plus fixes and ports to `main`, rule 7). The one
    exception to "branch off `dev`" is a production fix, which branches off `main`.
 2. **`dev`, `test` and `main` all carry a build policy.** Required, blocking, no direct pushes. It matters
    on `test` and `main` even though tests are skipped there: it forces every change through a PR, it still
@@ -152,7 +152,7 @@ areas = { chat = ["test_chat*.py"], review = ["test_review_*.py"] }  # unmatched
 ```
 
 Order of decision (the step logs the reason; full text in the devtools README): a push to `test` / `main` runs
-nothing, nightly, manual and fork runs everything; the branch flow of rules 4, 7 and 8 (promotions run nothing, fix and
+nothing, nightly, manual, other-branch and fork runs everything; the branch flow of rules 4, 7 and 8 (promotions run nothing, fix and
 port branches must be cut from `main`, which needs `fetchDepth: 0`, any other PR into `test` / `main` fails the build);
 then the labels, and without a usable one the changed files (only `non_code` -> nothing, only area tests -> those areas,
 anything else -> everything); anything unreadable runs everything.
@@ -173,7 +173,7 @@ the recipes need no flags:
   (Azure DevOps completion options; on GitHub only the auto-merge method is set, deleting branches is the
   repo's "automatically delete head branches" setting).
 - The rule is by *source* branch, not target, so a `fix/...` -> `main` PR squashes while `main` -> `dev` does not.
-- Different long-lived branches: `[tool.bdt.pr] long_lived_branches = ["dev", "test", "main", "staging"]`
+- Different long-lived branches: `[tool.bdt.pr] long_lived_branches = ["dev", "test", "uat", "stage", "main"]`
   (case-insensitive globs; replaces the default list).
 - Opt out per PR with `--squash false` / `--delete-source-branch false`, e.g. for a stacked PR whose source is
   another open PR's target (not detected).
