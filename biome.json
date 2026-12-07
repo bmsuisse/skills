@@ -12,7 +12,8 @@
       "**/*.js",
       "**/*.jsx",
       "**/*.json",
-      "**/*.css"
+      "**/*.css",
+      "!templates"
     ]
   },
   "formatter": {

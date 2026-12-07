@@ -1,0 +1,16 @@
+name: Project templates
+on:
+  pull_request:
+    paths: [copier.yml, templates/**, tests/templates/**, pyproject.toml, .github/workflows/templates.yml]
+permissions:
+  contents: read
+jobs:
+  render-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: oven-sh/setup-bun@v2
+      # Renders every template (tasks skipped) and lints it, tests `copier update`, then generates each project with its
+      # post-generation tasks and runs its own checks (ruff, ty, biome, generate-api, vite build, pytest for the CLI).
+      - run: uv run pytest tests/templates -q

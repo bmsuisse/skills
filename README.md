@@ -58,7 +58,7 @@
 | [fastapi-guideline](./skills/fastapi-guideline/) | Use this skill whenever working with FastAPI — building APIs, adding routes, structuring projects, streaming response… |
 | [history-lessons](./skills/history-lessons/) | Mine a mature repo's git history (reverts, commits that state a root cause, refactors, repeatedly-fixed files, option… |
 | [improve-codebase-architecture](./skills/improve-codebase-architecture/) | Scan a codebase for architectural friction and propose "deepening" refactors that turn many shallow modules into fewe… |
-| [init-app-stack](./skills/init-app-stack/) | Use this skill whenever the user wants to bootstrap, scaffold, or initialize a new full-stack app with a Vite + React… |
+| [init-app-stack](./skills/init-app-stack/) | Scaffold a new BMS project from a Copier template — Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui)… |
 | [inter-without-ai-slop](./skills/inter-without-ai-slop/) | Use Inter as a UI typeface in data-dense B2B apps (dashboards, tables, cockpits) without triggering the "generic AI d… |
 | [issue-triage](./skills/issue-triage/) | Triage business users' Azure DevOps work items: research, then mark ready for an agent or ask business/technical ques… |
 | [kendo-ui-angular](./skills/kendo-ui-angular/) | Use this skill whenever the user is working with Kendo UI for Angular — including the Data Grid, TreeList, TreeView,… |
@@ -163,7 +163,7 @@ Once installed, skills are available as **slash commands** in Claude Code. Type 
 ```
 /coding-guidelines-python      # activate Python coding standards
 /fastapi-guideline             # load FastAPI best practices
-/init-app-stack                # scaffold a Vite+React+TanStack+shadcn / FastAPI+asyncpg app
+/init-app-stack                # new project from a Copier template: FastAPI+React web app or Typer CLI
 /databricks-cli                # Databricks CLI operations
 /autoresearch                  # start an autonomous research loop
 /deslop                        # clean AI slop from code or PRs

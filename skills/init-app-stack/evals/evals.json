@@ -4,10 +4,10 @@
     {
       "id": 1,
       "prompt": "Set up a new full-stack app called 'expense-tracker' with a React frontend and FastAPI backend.",
-      "expected_output": "The assistant runs `uv run python scripts/create.py expense-tracker`, explains what the script creates (Vite + React + TanStack Router + TanStack Query + Zustand on the frontend with bun, FastAPI + pgdevkit (psycopg) on Python 3.14 with uv, Postgres 17 via docker-compose for dev plus a `database/` schema-as-code folder), and provides the startup commands: start Postgres with `docker compose up -d db`, backend with `cd expense-tracker/backend && uv run dev`, frontend with `cd expense-tracker/frontend && bun run dev`.",
+      "expected_output": "The assistant runs `uvx copier copy --trust --defaults gh:bmsuisse/skills expense-tracker --data template=python-webapp ...`, explains what the template creates (Vite + React + TanStack Router + TanStack Query + Zustand on the frontend with bun, FastAPI + pgdevkit (psycopg) on Python 3.14 with uv, Postgres 17 via docker-compose for dev plus a `database/` schema-as-code folder), and provides the startup commands: start Postgres with `docker compose up -d db`, backend with `cd expense-tracker/backend && uv run dev`, frontend with `cd expense-tracker/frontend && bun run dev`.",
       "files": [],
       "expectations": [
-        "The assistant runs scripts/create.py with expense-tracker as the project name",
+        "The assistant generates the project with `uvx copier copy ... gh:bmsuisse/skills` and `--data template=python-webapp`, with expense-tracker as the project name (not a hand-scaffold, not create.py)",
         "bun is used for the frontend (not npm, yarn, or pnpm)",
         "uv is used for the backend (not pip, poetry, or pipenv)",
         "The frontend stack is identified as Vite + React + TanStack Router + TanStack Query + Zustand + @bmsuisse/ui (BMS's shared, shadcn/ui-based component library) (not Nuxt, not Next.js, not React Router, not Nuxt UI, not MUI/Chakra/Mantine)",
@@ -96,10 +96,10 @@
     {
       "id": 7,
       "prompt": "Scaffold a new app called 'contract-assistant' where users upload a contract and chat with an LLM that answers questions about it, with the answer streamed into the UI.",
-      "expected_output": "Runs scripts/create.py contract-assistant, then (because the app has AI features) installs the Pydantic skills via `skillup add pydantic/skills --skill building-pydantic-ai-agents --skill pydantic-ai-harness`, adds Pydantic AI to the backend with `uv add \"pydantic-ai-slim[<provider>]\"`, keeps the agent in FastAPI and streams the answer to the frontend over SSE (references/fastapi-sse.md), and tests the agent with TestModel/FunctionModel rather than a real model.",
+      "expected_output": "Generates the python-webapp template as contract-assistant with `uvx copier copy`, then (because the app has AI features) installs the Pydantic skills via `skillup add pydantic/skills --skill building-pydantic-ai-agents --skill pydantic-ai-harness`, adds Pydantic AI to the backend with `uv add \"pydantic-ai-slim[<provider>]\"`, keeps the agent in FastAPI and streams the answer to the frontend over SSE (references/fastapi-sse.md), and tests the agent with TestModel/FunctionModel rather than a real model.",
       "files": [],
       "expectations": [
-        "The assistant runs scripts/create.py with contract-assistant as the project name",
+        "The assistant generates the project with `uvx copier copy ... gh:bmsuisse/skills` and `--data template=python-webapp`, with contract-assistant as the project name (not a hand-scaffold, not create.py)",
         "Uses Pydantic AI for the LLM part — not LangChain, LlamaIndex, or a raw openai/anthropic SDK client",
         "Adds the dependency with uv (e.g. `uv add \"pydantic-ai-slim[openai]\"` or another provider extra), not pip",
         "Installs the companion skills with `skillup add pydantic/skills --skill building-pydantic-ai-agents` (pydantic-ai-harness optional), not the plugin marketplace or `npx skills add`",
@@ -132,6 +132,19 @@
         "Does NOT add pyarrow; Arrow results go to DuckDB directly or row tuples come via the `arrowbricks[arro3]` extra",
         "Installs the companion skill with `skillup add bmsuisse/arrowbricks --skill arrowbricks`",
         "Does NOT hard-code the Databricks token in source (reads it from settings/env)"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "I need a small command line tool 'invoice-export' in Python that other teams can install. Set it up.",
+      "expected_output": "The assistant picks the python-cli template and runs `uvx copier copy --trust --defaults gh:bmsuisse/skills invoice-export --data template=python-cli --data project_description=...`. It explains that this creates a Typer app in a src/invoice_export/ layout (cli.py with --version and a sample hello command, tests with CliRunner, just recipes install/run/test/check, uv + ruff + ty on Python 3.14) installable with `uv tool install .`, then runs /prek and installs only the Python companion skills (no tanstack/typescript/fastapi/pgdevkit skills).",
+      "files": [],
+      "expectations": [
+        "Uses Copier (`uvx copier copy` from gh:bmsuisse/skills) with `--data template=python-cli`, not `uv init` and not a hand-written scaffold",
+        "Passes --trust (the template runs post-generation tasks) and does not run bun or generate a frontend",
+        "Mentions the command is installed with `uv tool install .` and the CLI uses Typer",
+        "Notes that .copier-answers.yml should be committed so `uvx copier update --trust` can pull in later template changes",
+        "Does not recommend tanstack-best-practices, coding-guidelines-typescript, fastapi-guideline or pgdevkit for the CLI"
       ]
     }
   ]
