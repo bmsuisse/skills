@@ -23,11 +23,14 @@ project_name:
   validator: >-
     {% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Use lowercase letters, digits and single dashes, starting with a letter (e.g. "order-tracker").
+    {% elif project_name in ['con', 'prn', 'aux', 'nul', 'com1', 'com2', 'com3', 'com4', 'lpt1', 'lpt2', 'lpt3', 'lpt4'] %}
+    This name is reserved on Windows, pick another one.
     {% endif %}
 
 project_description:
   type: str
   help: One-line description (goes into pyproject.toml)
+  multiline: false
   default: ""
 
 # Importable Python package name; computed, never asked.

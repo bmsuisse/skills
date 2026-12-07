@@ -7,6 +7,7 @@ generated project's own checks, which needs uv, bun and network access.
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import copier
@@ -119,6 +120,21 @@ def test_cli_package_name_is_importable(template_repo: Path, tmp_path: Path) -> 
 def test_invalid_project_names_are_rejected(template_repo: Path, tmp_path: Path, name: str) -> None:
     with pytest.raises(ValueError, match="lowercase"):
         render(template_repo, tmp_path / "x", "python-cli", project_name=name)
+
+
+@pytest.mark.parametrize("name", ["con", "nul", "com1"])
+def test_windows_reserved_project_names_are_rejected(template_repo: Path, tmp_path: Path, name: str) -> None:
+    with pytest.raises(ValueError, match="reserved"):
+        render(template_repo, tmp_path / "x", "python-cli", project_name=name)
+
+
+@pytest.mark.parametrize("template", TEMPLATES)
+def test_awkward_description_is_escaped(template_repo: Path, tmp_path: Path, template: str) -> None:
+    description = 'Tool for "quotes", back\\slash and """ triple quotes'
+    out = render(template_repo, tmp_path / "demo-project", template, project_description=description)
+    assert tomllib.loads((out / "pyproject.toml").read_text(encoding="utf-8"))["project"]["description"] == description
+    if template == "python-cli":
+        compile((out / "src" / "demo_project" / "cli.py").read_text(encoding="utf-8"), "cli.py", "exec")
 
 
 def test_copier_update_merges_template_changes(template_repo: Path, tmp_path: Path) -> None:

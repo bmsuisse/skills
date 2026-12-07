@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-app = typer.Typer(help="{{ project_description or project_name }}", no_args_is_help=True)
+app = typer.Typer(help={{ (project_description or project_name) | tojson }}, no_args_is_help=True)
 
 
 def _print_version(show: bool) -> None:
@@ -21,7 +21,7 @@ def main(
         typer.Option("--version", callback=_print_version, is_eager=True, help="Show the version and exit."),
     ] = False,
 ) -> None:
-    """{{ project_description or project_name }}."""
+    """Command line entry point; options given before the command apply to all commands."""
 
 
 @app.command()
