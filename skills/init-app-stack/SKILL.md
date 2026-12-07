@@ -121,8 +121,8 @@ guard, always included), updates root `pyproject.toml`, adds `biome.json`, insta
 the git pre-commit hook, and formats all existing files. The web app has both
 Python (`backend/`, `python-webapp` only) and TypeScript (`frontend/`) so prek will configure both
 ruff and biome automatically; `python-cli` only needs ruff. The Rust templates carry their own `rustfmt.toml`, `clippy.toml` and
-`just check` (rustfmt + clippy `-D warnings` + tests); prek adds a `cargo fmt --all` (rustfmt) hook for them, plus biome for
-`rust-webapp`'s `frontend/`. Skip the ruff parts there.
+`just check` (rustfmt + clippy `-D warnings` + tests); prek adds the rustfmt hook (commit) and clippy hook (pre-push) for them
+(see the `prek` skill), plus biome for `rust-webapp`'s `frontend/`. Skip the ruff parts there.
 The template already contains `[tool.ruff.lint]` (including, for the web app, `FAST` and the
 stack-specific banned imports) and the root `biome.json`; prek must keep those and
 only add what is missing — notably the non-blocking `ruff-warn-any` hook for `ANN401`.
