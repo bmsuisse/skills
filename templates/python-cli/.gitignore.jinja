@@ -1,0 +1,24 @@
+# Python / uv
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# git worktrees (bdt worktree / just worktree)
+.worktrees/
+
+# throwaway tests for your own checking (testing-strategy: "Not everything requires tests")
+test*_temp.py
+
+# skillup — companion skills materialized locally; only skills.lock.json is committed
+.claude/skills/
+.agents/skills/
+.agent/skills/
+
+# Env
+.env
+.env.*
+!.env.example

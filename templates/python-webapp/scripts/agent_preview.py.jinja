@@ -1,0 +1,204 @@
+"""Start (or stop) an isolated, agent-safe preview of the app: its own
+Postgres database (via pgdevkit, scoped to this project + git branch -- see
+pgdevkit.testdb.workspace_db_name), the frontend built once and served by the
+backend (no separate Vite dev server), and a port picked to not collide with
+any other worktree's preview or dev server.
+
+Why this exists: `just dev` hardcodes ports {{ backend_port }} (backend) and {{ frontend_port }}
+(frontend) -- multiple concurrent worktrees/agents on the same machine would
+collide on them. This script never touches another process; it always asks
+the OS for a free port first (unless overridden with --port or BACKEND_PORT),
+and always runs against its own isolated database.
+
+Usage:
+    uv run python scripts/agent_preview.py start
+    uv run python scripts/agent_preview.py start --rebuild
+    uv run python scripts/agent_preview.py start --port 9300
+    uv run python scripts/agent_preview.py status
+    uv run python scripts/agent_preview.py stop
+"""
+
+import argparse
+import contextlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_SLUG = "{{ project_name }}"
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _local_url(port: int) -> str:
+    """Where the backend answers: GRANIAN_HOST (also read by the granian CLI) if set, else loopback."""
+    host = os.environ.get("GRANIAN_HOST") or "127.0.0.1"
+    if host == "0.0.0.0":
+        host = "127.0.0.1"
+    elif host == "::":
+        host = "::1"
+    return f"http://[{host}]:{port}" if ":" in host else f"http://{host}:{port}"
+
+
+def _state_path(db_name: str) -> Path:
+    # One state file per isolated database -- naturally one per project+branch
+    # (see pgdevkit.testdb.workspace_db_name), so two worktrees on different
+    # branches never share or clobber each other's file.
+    return Path(f"/tmp/{PROJECT_SLUG}-agent-preview-{db_name}.json")
+
+
+def _wait_healthy(base_url: str, timeout_s: float = 30.0) -> None:
+    deadline = time.monotonic() + timeout_s
+    last_error: Exception | None = None
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"{base_url}/health", timeout=2) as resp:
+                if resp.status == 200:
+                    return
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            last_error = exc
+        time.sleep(0.5)
+    raise RuntimeError(f"backend never became healthy at {base_url}/health within {timeout_s}s: {last_error}")
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # exists, owned by someone else
+    return True
+
+
+def cmd_start(args: argparse.Namespace) -> None:
+    from pgdevkit.testdb import ensure_testdb, status
+
+    print("Provisioning isolated test database (pgdevkit)...")
+    db_env = ensure_testdb()
+    db_name = status()["database"]
+
+    state_path = _state_path(db_name)
+    if state_path.exists():
+        existing = json.loads(state_path.read_text())
+        if _pid_alive(existing["pid"]):
+            print(f"Already running: {existing['base_url']} (pid {existing['pid']}). Use `stop` first, or `status`.")
+            return
+        state_path.unlink()  # stale -- process died without cleanup
+
+    dist_dir = REPO_ROOT / "frontend" / "dist"
+    if args.rebuild or not dist_dir.exists():
+        print("Building frontend (bun run build)...")
+        result = subprocess.run(["bun", "run", "build"], cwd=REPO_ROOT / "frontend", check=False)
+        if result.returncode != 0:
+            sys.exit(result.returncode)
+    else:
+        print(f"Reusing existing build at {dist_dir} (pass --rebuild to force a fresh one).")
+
+    port = args.port or int(os.environ.get("BACKEND_PORT") or 0) or _free_port()
+    base_url = _local_url(port)
+
+    env = os.environ.copy()
+    env.update(db_env)
+    env["BACKEND_PORT"] = str(port)
+
+    log_path = Path(f"/tmp/{PROJECT_SLUG}-agent-preview-{db_name}.log")
+    log_file = log_path.open("w")
+    print(f"Starting backend on {base_url} (log: {log_path})...")
+    proc = subprocess.Popen(
+        ["granian", "--interface", "asgi", "backend.main:app", "--port", str(port)],
+        cwd=REPO_ROOT,
+        env=env,
+        stdout=log_file,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,  # survives this script exiting
+    )
+
+    try:
+        _wait_healthy(base_url)
+    except RuntimeError:
+        proc.terminate()
+        print(f"Startup failed -- see {log_path} for backend output.", file=sys.stderr)
+        raise
+
+    state_path.write_text(
+        json.dumps({"pid": proc.pid, "port": port, "base_url": base_url, "db_name": db_name, "log": str(log_path)})
+    )
+
+    print(f"Ready: {base_url}")
+    print(f"Isolated database: {db_name}")
+    print("Stop with: uv run python scripts/agent_preview.py stop")
+
+
+def _load_state() -> tuple[Path, dict] | None:
+    from pgdevkit.testdb import status
+
+    db_name = status()["database"]
+    state_path = _state_path(db_name)
+    if not state_path.exists():
+        return None
+    return state_path, json.loads(state_path.read_text())
+
+
+def cmd_status(_args: argparse.Namespace) -> None:
+    found = _load_state()
+    if not found:
+        print("Not running for this workspace.")
+        return
+    state_path, state = found
+    alive = _pid_alive(state["pid"])
+    print(f"{'Running' if alive else 'Stale (process died)'}: {state['base_url']} (pid {state['pid']})")
+    print(f"Database: {state['db_name']}")
+    print(f"Log: {state['log']}")
+    if not alive:
+        print(f"Stale state file: {state_path} (cleared by the next `start`)")
+
+
+def cmd_stop(_args: argparse.Namespace) -> None:
+    found = _load_state()
+    if not found:
+        print("Not running for this workspace.")
+        return
+    state_path, state = found
+    if _pid_alive(state["pid"]):
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(state["pid"], 9)
+        print(f"Stopped pid {state['pid']} ({state['base_url']}).")
+    else:
+        print("Process already gone.")
+    state_path.unlink()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_start = sub.add_parser("start", help="Provision the isolated DB, build if needed, start the backend")
+    p_start.add_argument("--rebuild", action="store_true", help="Force `bun run build` even if frontend/dist exists")
+    p_start.add_argument(
+        "--port", type=int, default=None, help="Use this port instead of an OS-picked free one (or BACKEND_PORT)"
+    )
+    p_start.set_defaults(func=cmd_start)
+
+    p_status = sub.add_parser("status", help="Show whether a preview is running for this workspace")
+    p_status.set_defaults(func=cmd_status)
+
+    p_stop = sub.add_parser("stop", help="Stop the preview running for this workspace, if any")
+    p_stop.set_defaults(func=cmd_stop)
+
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

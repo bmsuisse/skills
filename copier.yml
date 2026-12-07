@@ -1,0 +1,82 @@
+# Copier root config for the BMS project templates in ./templates.
+#
+#   uvx copier copy --trust gh:bmsuisse/skills my-app
+#
+# Each template lives in templates/<name>/; the `template` answer picks the folder. Fragments shared by several
+# templates live in templates/_shared/ and are pulled in with `{% include "templates/_shared/x.jinja" %}`.
+
+_min_copier_version: "9.9.0"
+_subdirectory: "templates/{{ template }}"
+_templates_suffix: .jinja
+
+template:
+  type: str
+  help: Which template?
+  choices:
+    "Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui)": python-webapp
+    "Python CLI (Typer)": python-cli
+
+project_name:
+  type: str
+  help: Project name (lowercase letters, digits and dashes)
+  default: "{{ _copier_conf.dst_path | basename }}"
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Use lowercase letters, digits and single dashes, starting with a letter (e.g. "order-tracker").
+    {% endif %}
+
+project_description:
+  type: str
+  help: One-line description (goes into pyproject.toml)
+  default: ""
+
+# Importable Python package name; computed, never asked.
+package_name:
+  type: str
+  when: false
+  default: "{{ project_name | replace('-', '_') }}"
+
+# Deterministic per project name, so a project always gets the same ports and two projects rarely collide.
+# (A tiny polynomial hash over the name: Jinja has no hash filter.)
+frontend_port:
+  type: int
+  help: Vite dev server port
+  when: "{{ template == 'python-webapp' }}"
+  default: >-
+    {% set ns = namespace(h=17) %}{% for c in project_name %}{% set ns.h = (ns.h * 31 + ('abcdefghijklmnopqrstuvwxyz0123456789-'.find(c) + 1)) % 49999 %}{% endfor %}{{ 10000 + ns.h }}
+
+backend_port:
+  type: int
+  help: FastAPI (granian) dev server port
+  when: "{{ template == 'python-webapp' }}"
+  default: >-
+    {% set ns = namespace(h=29) %}{% for c in project_name %}{% set ns.h = (ns.h * 37 + ('abcdefghijklmnopqrstuvwxyz0123456789-'.find(c) + 1)) % 49999 %}{% endfor %}{{ 10000 + ns.h + (1 if 10000 + ns.h == frontend_port else 0) }}
+
+# Post-generation steps run on `copy` only, never on `update`. `uvx copier copy --skip-tasks ...` renders without them.
+# List form (no shell), so they behave the same on Windows.
+_tasks:
+  - command: [git, init, -q]
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: [uv, sync]
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: [bun, install]
+    working_directory: frontend
+    when: "{{ _copier_operation == 'copy' and template == 'python-webapp' }}"
+  # frontend/src/locales/*.json are generated from translations.toml and imported by src/lib/i18n.ts
+  - command: [uv, run, bdt, translate]
+    when: "{{ _copier_operation == 'copy' and template == 'python-webapp' }}"
+
+_message_after_copy: |
+  Project "{{ project_name }}" is ready in {{ _copier_conf.dst_path }}. Next:
+
+    cd {{ _copier_conf.dst_path | basename }}
+  {%- if template == 'python-webapp' %}
+    just db-up         # start Postgres
+    just generate-api  # dump the OpenAPI schema + generate the typed client (needed before the frontend builds)
+    just dev           # FastAPI (:{{ backend_port }}) + Vite (:{{ frontend_port }}) together
+  {%- else %}
+    just test
+    just run hello World
+  {%- endif %}
+
+  Commit .copier-answers.yml: it lets `uvx copier update --trust` pull in later template changes.

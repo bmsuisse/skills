@@ -1,0 +1,31 @@
+set shell := ["bash", "-uc"]
+
+default:
+    @just --list
+
+# Install dependencies
+install:
+    uv sync
+
+# Run the CLI, e.g. `just run hello World`
+run *args:
+    uv run {{ project_name }} {% raw %}{{args}}{% endraw %}
+
+# Run tests
+test:
+    uv run pytest
+
+# Lint, format check and type check
+check:
+    uv run ruff check
+    uv run ruff format --check
+    uv run ty check
+
+# Re-scan for secrets and update .secrets.baseline (written by the prek skill; the detect-secrets hook flags anything not in it)
+update-secrets-baseline:
+    uvx detect-secrets scan --baseline .secrets.baseline
+
+# Same check CI runs: detect-secrets + private-key detection over every tracked file
+check-secrets:
+    uvx prek run --all-files detect-secrets
+    uvx prek run --all-files detect-private-key

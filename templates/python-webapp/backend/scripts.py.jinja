@@ -1,0 +1,13 @@
+import os
+import subprocess
+import sys
+
+PORT = os.environ.get("BACKEND_PORT", "{{ backend_port }}")
+
+
+def dev() -> None:
+    sys.exit(subprocess.call(["granian", "--interface", "asgi", "backend.main:app", "--port", PORT, "--reload"]))
+
+
+def start() -> None:
+    sys.exit(subprocess.call(["granian", "--interface", "asgi", "backend.main:app", "--port", PORT, "--workers", "4"]))

@@ -1,0 +1,70 @@
+[project]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = "{{ project_description }}"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.165.0",
+    "granian[reload]>=2.8.9",
+    "pgdevkit[cli,db]>=0.19.0",
+    "pydantic-settings>=2.16.3",
+]
+
+[dependency-groups]
+dev = [
+    "bmsdna-devtools>=1.13.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+    "ty>=1.0.0",
+]
+
+[project.scripts]
+dev = "backend.scripts:dev"
+start = "backend.scripts:start"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["backend"]
+
+[tool.uv]
+package = true
+exclude-newer = "5 days"
+exclude-newer-package = { bmsdna-devtools = false, pgdevkit = false }
+
+[tool.pgdevkit]
+database_dir = "database"
+env_prefix = "APP_"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+{% set fastapi = true %}{% include "templates/_shared/python-ruff.toml.jinja" %}
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["T20"]
+"backend/scripts.py" = ["T20"]
+"backend/dump_openapi.py" = ["T20"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sqlalchemy".msg = "No ORM - use pgdevkit (psycopg)."
+"uvicorn".msg = "Granian is the server."
+"sse_starlette".msg = "Use fastapi.sse.EventSourceResponse."
+
+[tool.ty.src]
+exclude = [".worktrees", ".claude"]
+
+# `bdt translate`: translations.toml -> frontend/src/locales/<lng>.json
+[tool.bdt.translate]
+file = "translations.toml"
+languages = ["en", "de", "fr", "it"]
+output = ["frontend/src/locales"]
+scan = ["frontend/src"]

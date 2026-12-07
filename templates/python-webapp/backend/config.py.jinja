@@ -1,0 +1,23 @@
+import os
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_cors_origins() -> list[str]:
+    origins = ["http://localhost:{{ frontend_port }}"]
+    # GRANIAN_HOST (also read by the granian CLI) puts the dev servers on a LAN address; a wildcard
+    # address says nothing about the browser's address, so set CORS_ORIGINS for that
+    host = os.environ.get("GRANIAN_HOST")
+    if host and host not in ("0.0.0.0", "::"):
+        origins.append(f"http://[{host}]:{{ frontend_port }}" if ":" in host else f"http://{host}:{{ frontend_port }}")
+    return origins
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    cors_origins: list[str] = Field(default_factory=_default_cors_origins)
+
+
+settings = Settings()
