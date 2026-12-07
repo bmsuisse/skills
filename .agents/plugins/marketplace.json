@@ -20,6 +20,7 @@
         "./skills/sql-optimization",
         "./skills/tanstack-best-practices",
         "./skills/fastapi-azure-auth",
+        "./skills/embed-apps",
         "./skills/bmsapp-native",
         "./skills/duckdb",
         "./skills/ducklake",
