@@ -27,7 +27,7 @@ files at commit time.
 - **YAML**: builtin check-yaml (if .yaml/.yml files present)
 - **Secrets**: `detect-secrets` (reviewed `.secrets.baseline`) + `detect-private-key`, always
   included — see Step 6 and `references/secret-detection.md`.
-- **File-size guard**: `scripts/check_files.py` (local hook, always included) — blocks
+- **File-size guard**: `bdt check-files` (local hook, always included, Step 2) — blocks
   commits containing files over a per-extension line-count limit, and (for `.sql`)
   forbidden join patterns. A BMS convention.
 
@@ -66,147 +66,28 @@ project with no files yet, use the declared stack to decide.
 
 ---
 
-## Step 2: Write scripts/check_files.py
+## Step 2: Make `bdt check-files` available
 
-Always write this file, regardless of detected file types — it's the file-size
-and forbidden-pattern guard (a BMS convention), gated per-extension
-by `LINE_LIMITS` so it's a no-op for extensions a project doesn't use.
+The file-size and forbidden-pattern guard is `bdt check-files` from
+[bmsdna-devtools](https://github.com/bmsuisse/devtools#bdt-check-files) (>= 1.14.0); there is no script to copy
+into the project. Always include it: limits are per extension, so it's a no-op for extensions a project doesn't use.
 
-```python
-import pathlib
-import re
-import sys
-
-# Regex to match forbidden patterns (case-insensitive)
-# - RIGHT [OUTER] JOIN
-# - [ANY] JOIN LATERAL or LATERAL [OUTER] JOIN
-# - CROSS APPLY
-FORBIDDEN_SQL_PATTERN = re.compile(
-    r"(?i)(RIGHT\s+(OUTER\s+)?JOIN|JOIN\s+LATERAL|LATERAL\s+(OUTER\s+)?JOIN|CROSS\s+APPLY)"
-)
-
-# Line limits per file extension
-LINE_LIMITS = {
-    ".py": 1200,
-    ".ts": 600,
-    ".tsx": 900,
-    ".vue": 900,
-    ".sql": 1200,
-    ".rs": 1000,  # code lines only, tests are counted separately (RUST_TEST_LINE_LIMIT)
-    ".sh": 100,
-    ".md": 1000,
-}
-RUST_TEST_LINE_LIMIT = 2000  # per .rs file, in addition to the 1000 code lines
-
-
-def rust_line_counts(path, lines):
-    """(code, test) line counts of a Rust file.
-
-    Test lines are a whole file under `tests/` or named `*_test(s).rs`, and every `#[cfg(test)]` item: up to the closing
-    brace at the attribute's own indentation (rustfmt layout), or the `;` of `#[cfg(test)] mod tests;`.
-    """
-    if "tests" in path.parts[:-1] or path.stem.endswith(("_test", "_tests")):
-        return 0, len(lines)
-    test = 0
-    i = 0
-    while i < len(lines):
-        if not lines[i].strip().startswith("#[cfg(test)]"):
-            i += 1
-            continue
-        indent = " " * (len(lines[i]) - len(lines[i].lstrip()))
-        j = i + 1
-        while j < len(lines) and lines[j].lstrip().startswith("#["):
-            j += 1  # further attributes of the same item
-        if j < len(lines) and lines[j].rstrip().endswith(";"):
-            end = j
-        else:
-            while j < len(lines) and lines[j].rstrip() != indent + "}":
-                j += 1
-            end = min(j, len(lines) - 1)
-        test += end - i + 1
-        i = end + 1
-    return len(lines) - test, test
-
-
-def main():
-    files = sys.argv[1:]
-    if not files:
-        return
-
-    failed = False
-    for file_path in files:
-        path = pathlib.Path(file_path)
-        if not path.is_file():
-            continue
-
-        # Ignore lock files and auto-generated code (e.g. openapi-ts output under lib/generated/)
-        if (
-            path.suffix == ".lock"
-            or path.name.endswith(".lock.json")
-            or ".generated." in path.name
-            or ".gen." in path.name
-            or "generated" in path.parts
-        ):
-            continue
-
-        try:
-            content = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            # Skip binary files or files with unknown encoding
-            continue
-
-        lines = content.splitlines()
-        line_count = len(lines)
-        extension = path.suffix
-
-        # 1. Check for forbidden SQL patterns
-        if extension == ".sql":
-            matches = list(FORBIDDEN_SQL_PATTERN.finditer(content))
-            if matches:
-                failed = True
-                print(f"Error: Forbidden SQL pattern found in {file_path}:")
-                for match in matches:
-                    line_no = content.count("\n", 0, match.start()) + 1
-                    print(f"  Line {line_no}: '{match.group(0)}'")
-                print("-" * 40)
-
-        # 2. Check line count limits
-        if extension == ".rs":
-            code_lines, test_lines = rust_line_counts(path, lines)
-            if code_lines > LINE_LIMITS[".rs"] or test_lines > RUST_TEST_LINE_LIMIT:
-                failed = True
-                print(
-                    f"Error: File {file_path} too long ({code_lines} code lines, limit {LINE_LIMITS['.rs']}; "
-                    f"{test_lines} test lines, limit {RUST_TEST_LINE_LIMIT})"
-                )
-                print("-" * 40)
-        elif extension in LINE_LIMITS:
-            limit = int(LINE_LIMITS[extension])
-            if path.name.upper() == "AGENTS.MD":
-                limit = 1000  # Special case for AGENTS.MD
-            if path.name.startswith("test_") and extension in [".py", ".ts"]:
-                # Allow 50% more lines for test files
-                limit = int(limit * 1.5)
-            if path.name.endswith(".py") and line_count < limit and line_count > 600:
-                print(f"Warning: {file_path} has {line_count} lines, which is above 600. Consider refactoring.")
-            if line_count > limit:
-                failed = True
-                print(f"Error: File {file_path} too long ({line_count} lines, limit is {limit} for {extension})")
-                print("-" * 40)
-
-    if failed:
-        print("Refactor these files into smaller, nicely structured code, even if error was preexisting.")
-        sys.exit(1)
-    else:
-        sys.exit(0)
-
-
-if __name__ == "__main__":
-    main()
+```bash
+uv add --dev "bmsdna-devtools>=1.14.0"        # Python projects: the hook runs `uv run bdt check-files`
 ```
 
-Adjust `LINE_LIMITS` only if the user asks for different thresholds — don't
-silently loosen them because a specific file is already over the limit.
+A project without a `pyproject.toml` (Rust, TypeScript only), or one that supports Python older than 3.14 (bmsdna-devtools
+needs 3.14), uses `uvx --python 3.14 --from "bmsdna-devtools>=1.14.0" bdt check-files` as the hook entry instead.
+
+Defaults: `.py` 1200, `.ts` 600, `.tsx`/`.vue` 900, `.sql` 1200, `.md` 1000, `.sh` 100, `.rs` 1000 code lines plus 2000 test
+lines; `test_*.py`/`test_*.ts` 50% more, `AGENTS.md` 1000; no `RIGHT JOIN` / `JOIN LATERAL` / `CROSS APPLY` in `.sql`; lock
+files and generated code are skipped. Change a limit or exclude legacy folders only when the user asks, in
+`[tool.bdt.check_files]` (`line_limits`, `rust_test_lines`, `exclude`; `bdt.toml` or Cargo metadata work too), never by
+silently loosening it because a file is already over.
+
+**Migrating a repo that has `scripts/check_files.py`:** point the hook at `bdt check-files`, delete the script, and carry
+its customised limits over (for example `line_limits = { ".md" = 500 }`). Run `uv run bdt check-files` once over the repo: files that
+are already too long show up, and the hook only checks files you touch.
 
 ---
 
@@ -262,7 +143,7 @@ hooks = [
 [[repos]]                                 # always include — file-size + forbidden-pattern guard
 repo = "local"
 hooks = [
-    { id = "check-files", name = "Check File Quality", language = "system", entry = "uv run python scripts/check_files.py", types_or = [
+    { id = "check-files", name = "Check File Quality", language = "system", entry = "uv run bdt check-files", types_or = [
         "sql",
         "python",
         "rust",
@@ -304,7 +185,7 @@ on the whole workspace. Use `cargo fmt --all -- --check` instead where a hook mu
 `.rs` file). The commands run from the directory of `prek.toml`: with the Cargo project in a sub-folder (`backend/Cargo.toml`)
 add `--manifest-path backend/Cargo.toml` to both entries.
 
-**Rust line limit:** `check_files.py` counts test lines separately: up to 1000 code lines and, in addition, 2000 test lines per
+**Rust line limit:** `bdt check-files` counts test lines separately: up to 1000 code lines and, in addition, 2000 test lines per
 `.rs` file. Test lines are every `#[cfg(test)]` item and a whole file under `tests/` or named `*_test.rs` / `*_tests.rs`.
 
 ---
