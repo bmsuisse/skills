@@ -56,6 +56,13 @@ fn cors_origins(host: Option<&str>) -> Result<Vec<HeaderValue>, String> {
         }
         origins
     };
+    // Credentialed CORS (cookies) never works with a wildcard origin, so fail at startup instead of in the browser.
+    if origins.iter().any(|o| o == "*") {
+        return Err(
+            "CORS_ORIGINS: list explicit origins, `*` cannot be combined with credentials"
+                .to_owned(),
+        );
+    }
     origins
         .iter()
         .map(|o| HeaderValue::from_str(o).map_err(|e| format!("CORS_ORIGINS: {o}: {e}")))

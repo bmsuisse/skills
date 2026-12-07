@@ -64,7 +64,8 @@ async fn cors_preflight_allows_credentials_from_the_frontend() {
         .oneshot(
             Request::options("/health")
                 .header("origin", origin)
-                .header("access-control-request-method", "GET")
+                .header("access-control-request-method", "POST")
+                .header("access-control-request-headers", "content-type")
                 .body(Body::empty())
                 .expect("valid request"),
         )
@@ -73,6 +74,8 @@ async fn cors_preflight_allows_credentials_from_the_frontend() {
     let headers = response.headers();
     assert_eq!(headers["access-control-allow-origin"], origin);
     assert_eq!(headers["access-control-allow-credentials"], "true");
+    assert_eq!(headers["access-control-allow-methods"], "POST");
+    assert_eq!(headers["access-control-allow-headers"], "content-type");
 }
 
 #[tokio::test]
