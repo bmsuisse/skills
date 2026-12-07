@@ -1,0 +1,73 @@
+# {{ project_name }}
+
+{{ project_description or 'Full-stack app.' }}
+
+Frontend: Vite + React + TanStack (Router/Query/Form/Table/Virtual) + Zustand + `@bmsuisse/ui`.
+Backend: Rust with [Axum](https://docs.rs/axum), serde, [utoipa](https://docs.rs/utoipa) (OpenAPI) and
+[tokio-postgres](https://docs.rs/tokio-postgres) + [bb8](https://docs.rs/bb8) (no ORM), Postgres 17 in Docker.
+Same crates and lint policy as OneHub.
+
+## Dev
+
+Task running is via [`just`](https://github.com/casey/just) — run `just` to list all recipes.
+
+```bash
+cp .env.example .env
+cp frontend/.env.example frontend/.env
+
+just install       # cargo fetch + bun install + generate locale files
+just db-up         # Postgres on :5432
+just generate-api  # dump the OpenAPI document + generate the typed client (once, and after API changes)
+just dev           # Axum (:{{ backend_port }}) + Vite (:{{ frontend_port }}) together
+
+# or run them separately:
+just backend     # Axum on :{{ backend_port }}
+just frontend    # Vite on :{{ frontend_port }} (run in a second terminal)
+```
+
+## Agent preview (multiple worktrees/agents at once)
+
+`just dev` uses fixed ports ({{ backend_port }}/{{ frontend_port }}). `just agent-preview` builds the frontend and serves
+it from the backend on a port the OS picks (`BACKEND_PORT=0`); the log prints the URL. Pass `BACKEND_PORT=<n>` to pin it.
+It runs on this worktree's own database (see Tests), so parallel previews never share data.
+
+## Tests
+
+```bash
+just test       # cargo test on this worktree's own database
+just check      # rustfmt + clippy (-D warnings) + tests
+```
+
+[pgdevkit](https://github.com/bmsuisse/pgdevkit)'s `pgdb testdb` (run through `uvx`, see `scripts/test_db_url.py`) starts the
+shared `pgdevkit-postgres` container if needed, creates a database scoped to this project + git branch, and applies every
+`.sql` file under `database/` before the tests run.
+
+## Regenerate typed API client
+
+```bash
+just generate-api
+```
+
+`cargo run -- --print-openapi` prints the OpenAPI document built by [utoipa](https://docs.rs/utoipa) (no server or database needed)
+into `frontend/openapi.json`, then `@hey-api/openapi-ts` generates `frontend/src/lib/generated/` — a typed SDK, TanStack
+Query options, and Zod runtime validators. Commit the generated output; it's the reviewable record of the
+frontend/backend contract, not a build artifact.
+
+Add an endpoint: a handler in `src/handlers/<feature>_handler.rs` with `#[utoipa::path(...)]`, its request/response types in
+`src/models/`, a route table `src/routes/<feature>_routes.rs`, and one `.merge(...)` line in `src/api_docs.rs`.
+Types derive `Serialize`/`Deserialize` and `ToSchema`. Modules with children use `foo/mod.rs`, leaf modules `foo.rs`.
+
+## Translations
+
+UI text lives in `translations.toml`; `bdt translate` generates the git-ignored `frontend/src/locales/<lng>.json`
+(run by `just install`, `just frontend`, `just agent-preview`).
+Add a key: `uvx --from bmsdna-devtools bdt translate add SAVE en=Save de=Speichern fr=Enregistrer it=Salva`.
+
+## Stack notes
+
+- No ORM. Postgres access via tokio-postgres with plain SQL (`state.db.get().await?` gives a pooled connection).
+  `AppState::connect_lazy` uses `NoTls`: for TLS (Azure Postgres) swap in a `tokio-postgres-rustls` connector. The schema lives as `.sql` files under `database/`
+  (layout: pgdevkit's `docs/database-layout.md`); `pgdb testdb` applies it for tests, a human applies it to production.
+- File-based routing: add files under `frontend/src/routes/`.
+- Client state: `useState` + Context first. Zustand only when crossing distant components.
+- URL state (filters, pagination): TanStack Router search params, not Zustand.

@@ -1,0 +1,31 @@
+set shell := ["bash", "-uc"]
+
+default:
+    @just --list
+
+# Download dependencies and create Cargo.lock
+install:
+    cargo fetch
+
+# Run the CLI, e.g. `just run hello World`
+run *args:
+    cargo run --quiet -- {% raw %}{{args}}{% endraw %}
+
+# Run tests
+test:
+    cargo test
+
+# Format check, clippy (warnings are errors) and tests
+check:
+    cargo fmt --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test
+
+# Re-scan for secrets and update .secrets.baseline (written by the prek skill; the detect-secrets hook flags anything not in it)
+update-secrets-baseline:
+    uvx detect-secrets scan --baseline .secrets.baseline
+
+# Same check CI runs: detect-secrets + private-key detection over every tracked file
+check-secrets:
+    uvx prek run --all-files detect-secrets
+    uvx prek run --all-files detect-private-key

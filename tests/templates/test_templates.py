@@ -4,6 +4,7 @@ The fast tests only render (tasks skipped) and lint. The `slow` tests also run t
 generated project's own checks, which needs uv, bun and network access.
 """
 
+import os
 import shutil
 import subprocess
 import sys
@@ -15,7 +16,9 @@ import pytest
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TEMPLATES = ["python-webapp", "python-cli"]
+TEMPLATES = ["python-webapp", "python-cli", "rust-webapp", "rust-cli"]
+PYTHON_TEMPLATES = [name for name in TEMPLATES if name.startswith("python-")]
+WEBAPPS = [name for name in TEMPLATES if name.endswith("-webapp")]
 
 
 def _git(cwd: Path, *args: str) -> None:
@@ -82,11 +85,20 @@ def test_answers_file_is_written(rendered: Path) -> None:
     assert answers["template"] in TEMPLATES
 
 
+def _manifest(project: Path) -> dict:
+    """pyproject.toml of a Python project, Cargo.toml of a Rust one, as parsed TOML."""
+    manifest = project / ("Cargo.toml" if (project / "Cargo.toml").exists() else "pyproject.toml")
+    return tomllib.loads(manifest.read_text(encoding="utf-8"))
+
+
 def test_project_name_is_used(rendered: Path) -> None:
-    assert 'name = "demo-project"' in (rendered / "pyproject.toml").read_text(encoding="utf-8")
+    table = _manifest(rendered).get("package") or _manifest(rendered)["project"]
+    assert table["name"] == "demo-project"
 
 
 def test_generated_python_is_ruff_clean(rendered: Path) -> None:
+    if "ruff" not in _manifest(rendered).get("tool", {}):
+        pytest.skip(reason="not a Python project")
     for args in (["check"], ["format", "--check"]):
         result = subprocess.run(
             [sys.executable, "-m", "ruff", *args], cwd=rendered, capture_output=True, text=True, check=False
@@ -110,6 +122,37 @@ def test_webapp_ports_are_stable_and_distinct(template_repo: Path, tmp_path: Pat
     assert f'"{backend}"' in scripts
 
 
+def test_rust_webapp_uses_the_assigned_ports(template_repo: Path, tmp_path: Path) -> None:
+    out = render(template_repo, tmp_path / "order-tracker", "rust-webapp", frontend_port=41234, backend_port=41235)
+    config = (out / "src" / "config.rs").read_text(encoding="utf-8")
+    assert '"41235"' in config
+    assert "http://localhost:41234" in config
+    assert "port: 41234" in (out / "frontend" / "vite.config.ts").read_text(encoding="utf-8")
+
+
+def test_webapp_templates_share_the_same_frontend(template_repo: Path, tmp_path: Path) -> None:
+    """The frontend is duplicated between the web app templates (Copier cannot share files across template folders);
+    this keeps the copies from drifting apart."""
+    ports: dict[str, object] = {"frontend_port": 41234, "backend_port": 41235}
+    outs = [render(template_repo, tmp_path / name / "order-tracker", name, **ports) for name in WEBAPPS]
+    first, *others = outs
+    shared = ["frontend", "biome.json", "translations.toml", "docker-compose.yml"]
+    for other in others:
+        for item in shared:
+            _assert_same_tree(first / item, other / item)
+
+
+def _assert_same_tree(a: Path, b: Path) -> None:
+    if a.is_file():
+        assert a.read_bytes() == b.read_bytes(), f"{a} differs from {b}"
+        return
+    names_a = sorted(p.relative_to(a).as_posix() for p in a.rglob("*") if p.is_file())
+    names_b = sorted(p.relative_to(b).as_posix() for p in b.rglob("*") if p.is_file())
+    assert names_a == names_b, f"{a} and {b} have different files"
+    for name in names_a:
+        assert (a / name).read_bytes() == (b / name).read_bytes(), f"{name} differs between {a} and {b}"
+
+
 def test_cli_package_name_is_importable(template_repo: Path, tmp_path: Path) -> None:
     out = render(template_repo, tmp_path / "order-tracker", "python-cli")
     assert (out / "src" / "order_tracker" / "cli.py").is_file()
@@ -130,9 +173,10 @@ def test_windows_reserved_project_names_are_rejected(template_repo: Path, tmp_pa
 
 @pytest.mark.parametrize("template", TEMPLATES)
 def test_awkward_description_is_escaped(template_repo: Path, tmp_path: Path, template: str) -> None:
-    description = 'Tool for "quotes", back\\slash and """ triple quotes'
+    description = 'Tool for "quotes", back\\\\slash, it\'s <b>&</b> and """ triple quotes'
     out = render(template_repo, tmp_path / "demo-project", template, project_description=description)
-    assert tomllib.loads((out / "pyproject.toml").read_text(encoding="utf-8"))["project"]["description"] == description
+    manifest = _manifest(out)
+    assert (manifest.get("package") or manifest["project"])["description"] == description
     if template == "python-cli":
         compile((out / "src" / "demo_project" / "cli.py").read_text(encoding="utf-8"), "cli.py", "exec")
 
@@ -178,5 +222,47 @@ def test_python_webapp_builds_end_to_end(template_repo: Path, tmp_path: Path) ->
     _run(["uv", "run", "ty", "check"], out)
     _run(["bunx", "biome", "check", "."], out / "frontend")
     _run(["uv", "run", "python", "-m", "backend.dump_openapi"], out)
+    _run(["bun", "run", "generate-api"], out / "frontend")
+    _run(["bun", "run", "build"], out / "frontend")
+
+
+# The 5-day cooldown in the generated .cargo/config.toml is policy, not what these tests are about: freshly published
+# crates (and yanked older releases) can make a strict resolve impossible, which would make CI flaky.
+_COOLDOWN_EXCEPTION = {"CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE": "allow"}
+
+
+def _rust(args: list[str], cwd: Path) -> str:
+    result = subprocess.run(
+        ["cargo", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={**os.environ, **_COOLDOWN_EXCEPTION},
+    )
+    assert result.returncode == 0, f"cargo {' '.join(args)}\n{result.stdout}\n{result.stderr}"
+    return result.stdout
+
+
+@pytest.mark.slow
+def test_rust_cli_works_end_to_end(template_repo: Path, tmp_path: Path) -> None:
+    out = render(template_repo, tmp_path / "demo-cli", "rust-cli", skip_tasks=False)
+    _rust(["fmt", "--check"], out)
+    _rust(["clippy", "--all-targets", "--", "-D", "warnings"], out)
+    _rust(["test"], out)
+
+
+@pytest.mark.slow
+def test_rust_webapp_builds_end_to_end(template_repo: Path, tmp_path: Path) -> None:
+    out = render(template_repo, tmp_path / "demo-app", "rust-webapp", skip_tasks=False)
+    _rust(["fmt", "--check"], out)
+    _rust(["clippy", "--all-targets", "--", "-D", "warnings"], out)
+    # One test needs a Postgres from DATABASE_URL; without one only that test is skipped.
+    skip = [] if os.environ.get("DATABASE_URL") else ["--", "--skip", "health_reports_a_working_database"]
+    _rust(["test", *skip], out)
+    (out / "frontend" / "openapi.json").write_text(
+        _rust(["run", "--quiet", "--", "--print-openapi"], out), encoding="utf-8"
+    )
+    _run(["bunx", "biome", "check", "."], out / "frontend")
     _run(["bun", "run", "generate-api"], out / "frontend")
     _run(["bun", "run", "build"], out / "frontend")

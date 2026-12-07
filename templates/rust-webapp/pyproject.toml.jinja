@@ -1,0 +1,12 @@
+# No Python in this project: this file only configures dev tools that find their settings here: `bdt` (bmsdna-devtools)
+# and `pgdb` (pgdevkit: per-branch test database + the `database/` schema-as-code folder).
+[tool.pgdevkit]
+database_dir = "database"
+env_prefix = "APP_"
+
+# `bdt translate`: translations.toml -> frontend/src/locales/<lng>.json
+[tool.bdt.translate]
+file = "translations.toml"
+languages = ["en", "de", "fr", "it"]
+output = ["frontend/src/locales"]
+scan = ["frontend/src"]
