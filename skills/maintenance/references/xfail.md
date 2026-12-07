@@ -11,10 +11,11 @@ grep -rnE "xfail|test\.fail|test\.fixme|it\.fails|\.todo\(" tests* --include=*.p
 uv run pytest -rxX -p no:randomly <paths>        # x = still failing as expected, X = XPASS (fixed, marker stale)
 ```
 
-Rust: `grep -rnE '#\[(ignore|should_panic)' --include=*.rs .`, then `cargo test --workspace --locked -- --ignored` runs the
-ignored ones: any that passes is a stale marker (the XPASS case); `#[should_panic]` that no longer panics fails by itself.
-A `#[ignore]` without a reason string is a debt: `#[ignore = "bug #123: ..."]`. There is no strict mode to switch on, so the
-inventory is the grep.
+Rust: `grep -rn '#\[ignore' --include=*.rs .` is the inventory (`#[should_panic]` is a contract that fails by itself when
+the panic stops, not a debt). `cargo test --workspace --locked -- --ignored` runs them: one that passes is a candidate for a
+stale marker, but an ignore can also mean "slow" or "needs a service": read the reason, and only remove the marker when the
+test runs in plain CI without extra resources. A `#[ignore]` without a reason string is a debt: `#[ignore = "bug #123: ..."]`.
+There is no strict mode to switch on, so the grep is the inventory.
 
 Python's `-rxX` summary lists the xfails with their `reason`. Non-strict xfail passes silently as XPASS, so
 the scan above, not a green run, is the inventory.

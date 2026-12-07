@@ -42,8 +42,9 @@ is what the HTTP tier needs), and a library crate's public contract is tested th
 ## Keep files small
 
 One file per endpoint or per UI flow, not one giant `test_api.py` /
-`test_app.spec.ts` covering everything. In Rust every file directly in `tests/` is compiled as its own crate, so one file
-per endpoint also keeps compile time down; shared helpers go in `tests/common/mod.rs`. Split as soon as a file drifts
+`test_app.spec.ts` covering everything. In Rust every file directly in `tests/` is compiled and linked as its own crate, so many
+small files slow the build: keep one file per endpoint as a module of one integration target
+(`tests/api/main.rs` plus `tests/api/users.rs`, `tests/api/orders.rs`, ..., shared helpers in `tests/api/common.rs`). Split as soon as a file drifts
 toward covering more than one feature — small files are what makes "check
 one flow in isolation" cheap for both humans and agents.
 
@@ -52,8 +53,9 @@ one flow in isolation" cheap for both humans and agents.
 Use pgdevkit's `.test_data.json` sidecar convention for seeding rows —
 `skillup add bmsuisse/pgdevkit --skill pgdevkit` for the full skill; don't
 reinvent fixture loading per project. A Rust service uses the same local test
-database (`pgdb testdb` starts it, it is not Python-specific) and `#[sqlx::test]`, which creates
-an isolated database per test from `DATABASE_URL`, so tests can run in parallel.
+database (`pgdb testdb` starts it, it is not Python-specific) and `#[sqlx::test]` (sqlx
+with the `migrate` feature): the test takes a `pool: PgPool` argument, gets its own database created from `DATABASE_URL` with
+the migrations applied, and must hand that pool to the router it builds; then tests can run in parallel.
 
 ## Don't run the full suite locally
 

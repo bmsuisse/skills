@@ -56,9 +56,10 @@ catch-all, `/auth/*`, `/test/*`: add them to `exclude_paths`. Big repo adopting 
   `fastexcel`, `websockets`): ask before removing. A dependency imported only by another workspace member (`lib/`)
   belongs in that member's pyproject.
 
-- **rustc `dead_code`** never flags a `pub` item of a library crate (it can't know the callers) and treats everything
-  reachable from a binary's `main` as live: for a lib, check the callers in other repos (`/cross-repo-discovery`) before
-  deleting a `pub` item. `#[allow(dead_code)]` is a marker to look at, not a verdict; `cfg(feature = ...)` code is only
+- **rustc `dead_code`** never flags an externally reachable `pub` item of a library crate (it can't know the callers) and
+  treats everything reachable from a binary's `main` as live: for a lib, check the callers in other repos
+  (`/cross-repo-discovery`) before deleting such an item (a `pub` item in a private module that nothing re-exports is
+  flagged, and is safe to remove). `#[allow(dead_code)]` is a marker to look at, not a verdict; `cfg(feature = ...)` code is only
   checked with that feature (`--all-features`). cargo-machete false positives (a crate used only by a macro or build
   script) go in `[package.metadata.cargo-machete] ignored = [...]` with the reason.
 
