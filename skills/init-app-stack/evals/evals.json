@@ -146,6 +146,19 @@
         "Notes that .copier-answers.yml should be committed so `uvx copier update --trust` can pull in later template changes",
         "Does not recommend tanstack-best-practices, coding-guidelines-typescript, fastapi-guideline or pgdevkit for the CLI"
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "We want a new internal app 'route-planner', but the backend should be Rust like OneHub. Set it up.",
+      "expected_output": "The assistant picks the rust-webapp template and runs `uvx copier copy --trust --defaults gh:bmsuisse/skills route-planner --data template=rust-webapp ...`. It explains that this generates the same React/TanStack/@bmsuisse/ui frontend as the Python web app with an Axum + serde + utoipa backend (tokio-postgres + bb8, no ORM, no sqlx), pinned Rust 1.100.0 toolchain and OneHub's lint policy, `just generate-api` via `cargo run -- --print-openapi`, the `database/` folder with pgdevkit's `pgdb testdb` for the per-worktree test database, and the 5-day Cargo cooldown with its documented per-command exception.",
+      "files": [],
+      "expectations": [
+        "Uses Copier with `--data template=rust-webapp`, not a hand-written scaffold and not the python-webapp template",
+        "Names Axum, serde and utoipa for the backend and tokio-postgres/bb8 (not sqlx, not an ORM, not FastAPI)",
+        "Says the OpenAPI document comes from utoipa (`--print-openapi`) and feeds the generated frontend client via `just generate-api`",
+        "Mentions the schema lives under `database/` and tests use pgdevkit's `pgdb testdb` database, not the Python pgdevkit library",
+        "Mentions the cargo cooldown and that exceptions use CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow for one command, noted in the PR"
+      ]
     }
   ]
 }

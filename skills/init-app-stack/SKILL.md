@@ -1,7 +1,7 @@
 ---
 name: init-app-stack
 plugin: coding
-description: Scaffold a new BMS project from a Copier template — Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui) or Python CLI (Typer). Use for "create a new app", "new project", "scaffold a CLI", "init a project".
+description: Scaffold a new BMS project from a Copier template — web app (FastAPI or Axum backend + React/TanStack/@bmsuisse/ui frontend) or CLI (Typer or clap). Use for "create a new app", "new project", "scaffold a CLI", "init a project".
 ---
 
 # Init App Stack
@@ -13,6 +13,8 @@ New projects are generated with [Copier](https://copier.readthedocs.io) from the
 | --- | --- |
 | `python-webapp` | Full-stack app: Vite + React + TanStack + `@bmsuisse/ui` frontend, FastAPI + Postgres (pgdevkit) backend |
 | `python-cli` | Command line tool: Typer, `src/` layout, installable with `uv tool install` |
+| `rust-webapp` | Same React frontend, Rust backend: Axum + serde + utoipa (OpenAPI) + tokio-postgres/bb8, same crates and lint policy as OneHub |
+| `rust-cli` | Command line tool: clap derive, assert_cmd tests, OneHub's toolchain pin and lint policy |
 
 ## Step 1: Generate the project
 
@@ -25,10 +27,10 @@ uvx copier copy --trust --defaults gh:bmsuisse/skills <project-name> \
   --data project_description="One line about the app"
 ```
 
-- `template` is `python-webapp` or `python-cli`. Without `--defaults` Copier asks every question interactively.
+- `template` is `python-webapp`, `python-cli`, `rust-webapp` or `rust-cli`. Without `--defaults` Copier asks every question interactively.
 - The project name defaults to the destination folder name; override with `--data project_name=...`.
-- `--trust` is needed because the template runs post-generation tasks (`git init`, `uv sync`, and for the web app
-  `bun install` + `bdt translate`). `--skip-tasks` renders the files only.
+- `--trust` is needed because the template runs post-generation tasks (`git init`, `uv sync` for Python, and for the web apps
+  `bun install` + `bdt translate`; Rust projects resolve on their first `cargo build`). `--skip-tasks` renders the files only.
 - Copier uses the latest release tag of this repository. Pin a version with `--vcs-ref v0.219.0`.
 - `.copier-answers.yml` in the generated project records the answers and the template version; commit it. It makes
   `uvx copier update --trust` possible later: that merges template improvements (new lint rules, fixed recipes, …)
@@ -73,6 +75,28 @@ with `uv tool install .`. Add commands with `@app.command()`; split larger CLIs 
 Tests assert on exit codes and plain output, not on Typer/Rich usage-error text (it is wrapped and colored differently
 in CI).
 
+### rust-webapp / rust-cli
+
+Both follow [OneHub](https://dev.azure.com/bmeurope/BMS%20-%20Data/_git/OneHub)'s Rust setup: `rust-toolchain.toml` pins
+Rust 1.100.0 (bump it together with `rust-version` in `Cargo.toml`), `rustfmt.toml` (edition only), `clippy.toml`, and the
+`[lints]` policy (unsafe forbidden, clippy `all` plus a few restriction lints, run with `-D warnings`; suppress with
+`#[expect(lint, reason = "...")]`, never a bare `#[allow]`). `just check` = rustfmt + clippy + tests.
+
+- **Cooldown**: `.cargo/config.toml` sets `global-min-publish-age = "5 days"` (Cargo >= 1.100). It can make a resolve
+  impossible (e.g. the only old-enough release of a crate is yanked); allow the exception for that one command only,
+  `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate>`, and say so in the PR. Commit `Cargo.lock`.
+- **rust-webapp** shares its frontend, `justfile` shape and `translations.toml` with `python-webapp` (a test keeps the
+  frontend copies identical). Backend layout as in OneHub: `routes/<feature>_routes.rs` (route tables) ->
+  `handlers/<feature>_handler.rs` (`#[utoipa::path]`) -> `models/{requests,responses}/`, `state.rs`, `app.rs`,
+  `api_docs.rs`; a new endpoint is a handler plus one `.merge(...)` line. `just generate-api` runs
+  `cargo run -- --print-openapi` (no server, no database) and then `@hey-api/openapi-ts`.
+- **Postgres**: tokio-postgres + bb8, plain SQL, no ORM (`AppState::connect_lazy` uses `NoTls`; for TLS add a
+  `tokio-postgres-rustls` connector). pgdevkit's Python library is *not* used, but its `pgdb` CLI is: the schema is `.sql`
+  files under `database/` (same layout as the Python web app, see pgdevkit's `docs/database-layout.md`), and
+  `just test` / `just agent-preview` run on this worktree's own database via `pgdb testdb` (through `uvx`). Install the
+  `pgdevkit` skill for the layout conventions, skip its `pgdevkit.db` parts.
+- `bdt translate` runs through `uvx` in `rust-webapp`; its `pyproject.toml` only holds the `bdt` and `pgdevkit` settings.
+
 ## Step 2: Set up code formatting with prek
 
 After generating, run `/prek` to configure formatters for the whole project.
@@ -94,7 +118,7 @@ branch has a Build validation policy, otherwise no PR build ever runs it.
 
 ## Step 3: Install companion skills with skillup
 
-Use [`skillup`](https://github.com/bmsuisse/skillup) — not the plugin marketplace, not `npx skills add` — to give the agent deep, versioned knowledge of the stack (for `python-cli` skip `tanstack-best-practices`, `coding-guidelines-typescript`, `fastapi-guideline` and `pgdevkit`):
+Use [`skillup`](https://github.com/bmsuisse/skillup) — not the plugin marketplace, not `npx skills add` — to give the agent deep, versioned knowledge of the stack (skip what the template doesn't use: for the CLIs `tanstack-best-practices`, `coding-guidelines-typescript`, `fastapi-guideline` and `pgdevkit`; for the Rust templates also `coding-guidelines-python`, `fastapi-guideline` and, for `rust-cli`, `pgdevkit`):
 
 ```bash
 uv tool install skillup   # once per machine; skip if already installed

@@ -96,9 +96,15 @@ def test_project_name_is_used(rendered: Path) -> None:
     assert table["name"] == "demo-project"
 
 
-def test_generated_python_is_ruff_clean(rendered: Path) -> None:
-    if "ruff" not in _manifest(rendered).get("tool", {}):
-        pytest.skip(reason="not a Python project")
+@pytest.fixture(scope="session", params=PYTHON_TEMPLATES)
+def rendered_python(
+    request: pytest.FixtureRequest, template_repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> Path:
+    return render(template_repo, tmp_path_factory.mktemp(request.param) / "demo-project", request.param)
+
+
+def test_generated_python_is_ruff_clean(rendered_python: Path) -> None:
+    rendered = rendered_python
     for args in (["check"], ["format", "--check"]):
         result = subprocess.run(
             [sys.executable, "-m", "ruff", *args], cwd=rendered, capture_output=True, text=True, check=False
@@ -124,7 +130,7 @@ def test_webapp_ports_are_stable_and_distinct(template_repo: Path, tmp_path: Pat
 
 def test_rust_webapp_uses_the_assigned_ports(template_repo: Path, tmp_path: Path) -> None:
     out = render(template_repo, tmp_path / "order-tracker", "rust-webapp", frontend_port=41234, backend_port=41235)
-    config = (out / "src" / "config.rs").read_text(encoding="utf-8")
+    config = (out / "src" / "settings.rs").read_text(encoding="utf-8")
     assert '"41235"' in config
     assert "http://localhost:41234" in config
     assert "port: 41234" in (out / "frontend" / "vite.config.ts").read_text(encoding="utf-8")
@@ -133,8 +139,10 @@ def test_rust_webapp_uses_the_assigned_ports(template_repo: Path, tmp_path: Path
 def test_webapp_templates_share_the_same_frontend(template_repo: Path, tmp_path: Path) -> None:
     """The frontend is duplicated between the web app templates (Copier cannot share files across template folders);
     this keeps the copies from drifting apart."""
-    ports: dict[str, object] = {"frontend_port": 41234, "backend_port": 41235}
-    outs = [render(template_repo, tmp_path / name / "order-tracker", name, **ports) for name in WEBAPPS]
+    outs = [
+        render(template_repo, tmp_path / name / "order-tracker", name, frontend_port=41234, backend_port=41235)
+        for name in WEBAPPS
+    ]
     first, *others = outs
     shared = ["frontend", "biome.json", "translations.toml", "docker-compose.yml"]
     for other in others:
