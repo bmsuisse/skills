@@ -105,8 +105,9 @@ Rust 1.100.0 (bump it together with `rust-version` in `Cargo.toml`), `rustfmt.to
   `handlers/<feature>_handler.rs` (`#[utoipa::path]`) -> `models/{requests,responses}/`, `state.rs`, `app.rs`,
   `api_docs.rs`; a new endpoint is a handler plus one `.merge(...)` line. `just generate-api` runs
   `cargo run -- --print-openapi` (no server, no database) and then `@hey-api/openapi-ts`.
-- **Postgres**: tokio-postgres + bb8, plain SQL, no ORM (`AppState::connect_lazy` uses `NoTls`; for TLS add a
-  `tokio-postgres-rustls` connector). pgdevkit's Python library is *not* used, but its `pgdb` CLI is: the schema is `.sql`
+- **Postgres**: tokio-postgres + bb8, plain SQL, no ORM (TLS for Azure Postgres is built in: `sslmode=require` in
+  `DATABASE_URL`, remote hosts default to it; rustls with the OS certificate verifier, so the Windows certificate store works,
+  `PGSSLROOTCERT` adds a private CA, see `src/tls.rs`). pgdevkit's Python library is *not* used, but its `pgdb` CLI is: the schema is `.sql`
   files under `database/` (same layout as the Python web app, see pgdevkit's `docs/database-layout.md`), and
   `just test` / `just agent-preview` run on this worktree's own database via `pgdb testdb` (through `uvx`). Install the
   `pgdevkit` skill for the layout conventions, skip its `pgdevkit.db` parts.
