@@ -811,3 +811,175 @@ def test_flags_of_other_commands_in_the_line_are_not_borrowed(tmp_path: Path) ->
     bin_dir = fake_cli(tmp_path, "gh", '{"headRefName": "hotfix/x", "baseRefName": "main"}')
     command = "echo --head dev --base test && gh pr merge 7"
     assert_denied(run_hook(transcript_with(tmp_path, None), command, path_prefix=bin_dir))
+
+
+# --- reviews done through alibaba/open-code-review (`ocr`) --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "skill",
+    ["open-code-review", "open-code-review-delegate", "open-code-review:open-code-review-delegate"],
+)
+def test_allows_after_open_code_review_skill(tmp_path: Path, skill: str) -> None:
+    assert run_hook(transcript_with(tmp_path, skill)) is None
+
+
+@pytest.mark.parametrize("skill", ["open-code-review-extra", "my-open-code-review", "code-review-lite"])
+def test_denies_lookalike_review_skills(tmp_path: Path, skill: str) -> None:
+    assert_denied(run_hook(transcript_with(tmp_path, skill)))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ocr review",
+        "ocr r",
+        "ocr review --audience agent -b 'adds retry to the sync job'",
+        "ocr review --audience agent --from origin/main --analysis --format json",
+        "ocr review --from origin/main --to HEAD --output /tmp/ocr.json",
+        "ocr review -c abc123 -f json -o /tmp/ocr.json",
+        "ocr review --resume 1234 --from main",
+        "cd /work/wt && ocr review --from origin/dev",
+        "ocr review --from origin/dev > /tmp/ocr.log 2>&1",
+        "set -o pipefail; ocr review --audience agent | tee /tmp/ocr.txt",
+        "OCR_LLM_MODEL=claude-sonnet-5-5 ocr review --audience agent",
+        "/usr/local/bin/ocr review",
+        "bash -c 'ocr review --from main'",
+    ],
+)
+def test_allows_after_completed_foreground_ocr_review(tmp_path: Path, command: str) -> None:
+    assert run_hook(codex_foreground(tmp_path, command)) is None
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ocr version",
+        "ocr --version",
+        "ocr review --help",
+        "ocr review --preview",
+        "ocr review -p --from main",
+        "ocr scan",
+        "ocr scan --path internal/agent",
+        "ocr delegate preview --from main",
+        "ocr delegate rule --from main a.go",
+        "ocr rules check src/Foo.java",
+        "ocr config provider",
+        "ocr session list",
+        "ocr llm test",
+        # a value that happens to be the word `review` is not the subcommand
+        "ocr config set llm.model review",
+        "ocrreview --from main",
+        'git commit -m "ocr review: fix timeout"',
+        'echo "ocr review --from main"',
+        'grep -rn "ocr review" skills/',
+        "cat notes.md  # ocr review",
+    ],
+)
+def test_denies_ocr_commands_that_are_not_a_review(tmp_path: Path, command: str) -> None:
+    assert_denied(run_hook(codex_foreground(tmp_path, command)))
+
+
+def test_denies_ocr_review_that_failed(tmp_path: Path) -> None:
+    assert_denied(run_hook(codex_foreground(tmp_path, "ocr review --from main", text="Exit code 1", is_error=True)))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "ocr review --audience agent | tail -40",
+        "ocr review --audience agent 2>&1 | head -80",
+        "ocr review --from main; echo done",
+        "ocr review --from main || true",
+        "true || ocr review --from main",
+        "bash -c 'ocr review --from main | tee out.txt'",
+    ],
+)
+def test_denies_ocr_review_whose_failure_the_tool_result_would_hide(tmp_path: Path, command: str) -> None:
+    assert_denied(run_hook(codex_foreground(tmp_path, command)))
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["ocr review --audience agent | tail -40", "ocr review --from main; echo done", "ocr r --from main || true"],
+)
+def test_denies_unprovable_ocr_review_before_it_runs(tmp_path: Path, command: str) -> None:
+    out = run_hook(transcript_with(tmp_path, None), command=command)
+    assert_denied(out)
+    assert "Blocked before it runs" in out["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize("command", ["ocr review --from main", "ocr review --audience agent | tail -40"])
+def test_ocr_review_command_is_not_denied_once_a_review_ran(tmp_path: Path, command: str) -> None:
+    assert run_hook(transcript_with(tmp_path, "bms-code-review"), command=command) is None
+
+
+@pytest.mark.parametrize("command", ["ocr review --preview | tail", "ocr scan | tail", "ocr --version | head -1"])
+def test_does_not_deny_ocr_commands_that_are_not_reviews(tmp_path: Path, command: str) -> None:
+    assert run_hook(transcript_with(tmp_path, None), command=command) is None
+
+
+def ocr_background_start(tmp_path: Path, out: Path | None, flag: str = "-o") -> Path:
+    o = f"{flag} $S/{out.name} " if out else ""
+    command = f"S={tmp_path}; nohup ocr review --audience agent --from main {o}> $S/ocr.log 2>&1 &\necho started"
+    return transcript_rows(tmp_path, bash_call(command, timestamp="2020-01-01T00:00:00Z"), bash_result(text="started"))
+
+
+@pytest.mark.parametrize("flag", ["-o", "--output"])
+def test_allows_background_ocr_review_once_the_output_file_is_written(tmp_path: Path, flag: str) -> None:
+    out = tmp_path / "ocr.json"
+    out.write_text('{"comments": []}')
+    assert run_hook(ocr_background_start(tmp_path, out, flag)) is None
+
+
+def test_denies_background_ocr_review_while_the_output_file_is_missing(tmp_path: Path) -> None:
+    assert_denied(run_hook(ocr_background_start(tmp_path, tmp_path / "ocr.json")))
+
+
+def test_denies_background_ocr_review_without_output_file(tmp_path: Path) -> None:
+    assert_denied(run_hook(ocr_background_start(tmp_path, None)))
+
+
+def test_denies_ocr_review_to_stdout_in_the_background(tmp_path: Path) -> None:
+    # `-o -` means stdout: no file proves that the run finished
+    command = "nohup ocr review --from main -o - > /tmp/ocr.log 2>&1 &"
+    call = bash_call(command, timestamp="2020-01-01T00:00:00Z")
+    assert_denied(run_hook(transcript_rows(tmp_path, call, bash_result(text="started"))))
+
+
+def test_allows_ocr_review_run_by_a_subagent(tmp_path: Path) -> None:
+    transcript = transcript_with(tmp_path, None)
+    sub = tmp_path / "session" / "subagents"
+    sub.mkdir(parents=True)
+    transcript_rows(sub, bash_call("ocr review --from main"), bash_result(), name="agent-1.jsonl")
+    assert run_hook(transcript) is None
+
+
+def test_allows_run_in_background_ocr_review_after_completed_notification(tmp_path: Path) -> None:
+    transcript = transcript_rows(
+        tmp_path,
+        bash_call("ocr review --from main", background=True),
+        bash_result(text="Command running in background with ID: b1"),
+        task_notification("toolu_1", "completed"),
+    )
+    assert run_hook(transcript) is None
+
+
+@pytest.mark.parametrize("name", ["open-code-review", "open-code-review-delegate", "plugin:open-code-review-delegate"])
+def test_codex_allows_after_explicitly_invoked_open_code_review_skill(tmp_path: Path, name: str) -> None:
+    assert run_hook(codex_rollout(tmp_path, codex_skill_message(name))) is None
+
+
+def test_codex_allows_reading_the_open_code_review_skill_file(tmp_path: Path) -> None:
+    command = "sed -n '1,200p' ~/.agents/skills/open-code-review-delegate/SKILL.md"
+    assert run_hook(codex_rollout(tmp_path, codex_command(command))) is None
+
+
+def test_codex_allows_a_finished_ocr_review(tmp_path: Path) -> None:
+    assert run_hook(codex_rollout(tmp_path, codex_command("ocr review --audience agent --from origin/main"))) is None
+
+
+@pytest.mark.parametrize("command", ["ocr review --from main", "ocr scan"])
+def test_codex_denies_a_failed_or_non_review_ocr_command(tmp_path: Path, command: str) -> None:
+    assert_denied(run_hook(codex_rollout(tmp_path, codex_command(command, exit_code=1))))
+    assert_denied(run_hook(codex_rollout(tmp_path, codex_command("ocr scan"))))
