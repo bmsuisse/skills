@@ -11,12 +11,12 @@ _templates_suffix: .jinja
 
 template:
   type: str
-  help: Which template?
+  help: Which template? Default to Python; choose Rust only for very performance-sensitive code.
   choices:
-    "Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui)": python-webapp
-    "Rust web app (Axum + serde + utoipa + sqlx, React/TanStack/@bmsuisse/ui frontend)": rust-webapp
-    "Python CLI (Typer)": python-cli
-    "Rust CLI (clap)": rust-cli
+    "Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui) - the default": python-webapp
+    "Python CLI (Typer) - the default": python-cli
+    "Rust web app (Axum + serde + utoipa, React frontend) - only for very performance-sensitive backends": rust-webapp
+    "Rust CLI (clap) - only for very performance-sensitive tools": rust-cli
 
 project_name:
   type: str

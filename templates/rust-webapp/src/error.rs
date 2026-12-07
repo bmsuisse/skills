@@ -32,13 +32,16 @@ impl From<tokio_postgres::Error> for ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         tracing::error!(error = %self, "request failed");
-        let status = match self {
-            Self::DatabaseUnavailable(_) => StatusCode::SERVICE_UNAVAILABLE,
+        // The full error goes to the log only; clients must not learn connection details.
+        let (status, detail) = match self {
+            Self::DatabaseUnavailable(_) => {
+                (StatusCode::SERVICE_UNAVAILABLE, "database unavailable")
+            }
         };
         (
             status,
             Json(ErrorResponse {
-                detail: self.to_string(),
+                detail: detail.to_owned(),
             }),
         )
             .into_response()

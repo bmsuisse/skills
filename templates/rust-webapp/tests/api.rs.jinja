@@ -48,11 +48,31 @@ async fn health_reports_a_working_database() {
 async fn health_is_503_without_a_database() {
     let (status, body) = get("postgres://nobody@127.0.0.1:1/none", "/health").await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
-    assert!(
-        body["detail"]
-            .as_str()
-            .is_some_and(|d| d.contains("database unavailable"))
-    );
+    // Exactly this text: the underlying connection error must stay in the server log.
+    assert_eq!(body["detail"], "database unavailable");
+}
+
+/// The generated client sends cookies, so a browser needs `allow-credentials` and a concrete origin.
+#[tokio::test]
+async fn cors_preflight_allows_credentials_from_the_frontend() {
+    let settings = Settings::from_env().expect("default settings are valid");
+    let state =
+        AppState::connect_lazy("postgres://nobody@127.0.0.1:1/none", Duration::from_secs(1))
+            .expect("valid database url");
+    let origin = "http://localhost:{{ frontend_port }}";
+    let response = router(state, &settings)
+        .oneshot(
+            Request::options("/health")
+                .header("origin", origin)
+                .header("access-control-request-method", "GET")
+                .body(Body::empty())
+                .expect("valid request"),
+        )
+        .await
+        .expect("the router is infallible");
+    let headers = response.headers();
+    assert_eq!(headers["access-control-allow-origin"], origin);
+    assert_eq!(headers["access-control-allow-credentials"], "true");
 }
 
 #[tokio::test]

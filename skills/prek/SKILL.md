@@ -22,6 +22,8 @@ files at commit time.
 - **SQL**: `uv run sqlfmt` (local hook)
 - **TypeScript/JS**: `bunx --bun @biomejs/biome check --write` (local hook, also lints
   and organizes imports)
+- **Rust**: `cargo fmt --all` (local hook; rustfmt settings come from the project's `rustfmt.toml`, not the 4-space/120
+  defaults above). Clippy is not a hook (too slow for commits): it runs in `just check` and CI.
 - **YAML**: builtin check-yaml (if .yaml/.yml files present)
 - **Secrets**: `detect-secrets` (reviewed `.secrets.baseline`) + `detect-private-key`, always
   included — see Step 6 and `references/secret-detection.md`.
@@ -55,6 +57,7 @@ find . -name "*.py"  -not -path "./.git/*" -not -path "./node_modules/*" | head 
 find . -name "*.sql" -not -path "./.git/*" | head -1
 find . \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" \) \
   -not -path "./.git/*" -not -path "./node_modules/*" | head -1
+find . -name "*.rs" -not -path "./.git/*" -not -path "./target/*" | head -1
 find . \( -name "*.yaml" -o -name "*.yml" \) -not -path "./.git/*" | head -1
 ```
 
@@ -89,6 +92,7 @@ LINE_LIMITS = {
     ".tsx": 900,
     ".vue": 900,
     ".sql": 1200,
+    ".rs": 1200,
     ".sh": 100,
     ".md": 1000,
 }
@@ -209,12 +213,19 @@ hooks = [
     { id = "biome", name = "biome", language = "system", entry = "bunx --bun @biomejs/biome check --write", files = '\\.(ts|tsx|js|jsx|vue)$' },
 ]
 
+[[repos]]                                 # include only if Cargo.toml / .rs files present
+repo = "local"
+hooks = [
+    { id = "rustfmt", name = "rustfmt", language = "system", entry = "cargo fmt --all", types = ["rust"], pass_filenames = false },
+]
+
 [[repos]]                                 # always include — file-size + forbidden-pattern guard
 repo = "local"
 hooks = [
     { id = "check-files", name = "Check File Quality", language = "system", entry = "uv run python scripts/check_files.py", types_or = [
         "sql",
         "python",
+        "rust",
         "ts",
         "vue",
         "shell",

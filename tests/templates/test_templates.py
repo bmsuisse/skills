@@ -85,6 +85,13 @@ def test_answers_file_is_written(rendered: Path) -> None:
     assert answers["template"] in TEMPLATES
 
 
+def test_templates_ship_no_lock_files() -> None:
+    """Generated projects resolve the newest versions (within the cooldown) on their first install."""
+    lock_names = {"uv.lock", "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "Cargo.lock"}
+    shipped = [p for p in (REPO_ROOT / "templates").rglob("*") if p.name in lock_names]
+    assert not shipped, shipped
+
+
 def _manifest(project: Path) -> dict:
     """pyproject.toml of a Python project, Cargo.toml of a Rust one, as parsed TOML."""
     manifest = project / ("Cargo.toml" if (project / "Cargo.toml").exists() else "pyproject.toml")
