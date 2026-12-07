@@ -329,6 +329,15 @@ OCR_VALUE_OPTS = {
     "-o", "--output",
 }  # fmt: skip
 OCR_PREVIEW_FLAGS = {"-p", "--preview"}
+
+
+def is_help_or_preview_flag(arg: str) -> bool:
+    """`--preview`, `--preview=true`, `-p`, `-p=true`, `--help`, `-h`, and short clusters such as `-pv`/`-hv`: runs that only
+    print usage or list files. Fail closed: when in doubt it is not a review."""
+    name = arg.partition("=")[0]
+    if name in CODEX_HELP_FLAGS | OCR_PREVIEW_FLAGS:
+        return True
+    return bool(re.fullmatch(r"-[A-Za-z]+", name)) and bool({"p", "h"} & set(name[1:]))
 WRAPPER_COMMANDS = {"nohup", "setsid", "time", "command", "exec", "env", "timeout", "npx", "bunx"}
 SHELLS = {"bash", "sh", "zsh"}
 SHELL_PUNCT = set(";&|()\n")
@@ -524,7 +533,7 @@ def codex_reviews_in_command(command: str, depth: int = 0, pipefail: bool = Fals
             continue
         if exe == "ocr":  # alibaba/open-code-review: `ocr review` / `ocr r`, not --preview, not `ocr scan|delegate`
             args = words[1:]
-            if (CODEX_HELP_FLAGS | OCR_PREVIEW_FLAGS) & set(args):
+            if any(is_help_or_preview_flag(arg) for arg in args):
                 continue
             positional, output = parse_codex_args(args, OCR_VALUE_OPTS)
             if positional[:1] in (["review"], ["r"]):
