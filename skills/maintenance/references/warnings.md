@@ -20,4 +20,9 @@ Look at the latest builds of `dev` (and the nightly, see [nightly.md](nightly.md
    exit code pass through, the warnings are reported afterwards.
    `"$HOME/.local/bin/uv" run --only-group dev bdt ci warnings -- bun run build`
 
+Rust: the compiler's and clippy's warnings only reach `bdt pr warnings` when the step is wrapped:
+`bdt ci warnings -- cargo build --locked --workspace --all-targets` (and the same for `cargo clippy`). Fix them at the source;
+`RUSTFLAGS="-D warnings"` in CI turns the rest into errors once the count is zero (never before: it blocks every PR).
+`#[allow(...)]` is the suppression, with a reason comment, never crate-level `#![allow(warnings)]`.
+
 Report: builds checked, warnings per step, fixed / suppressed (why) / issue, steps wrapped.

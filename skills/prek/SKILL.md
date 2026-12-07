@@ -22,6 +22,8 @@ files at commit time.
 - **SQL**: `uv run sqlfmt` (local hook)
 - **TypeScript/JS**: `bunx --bun @biomejs/biome check --write` (local hook, also lints
   and organizes imports)
+- **Rust**: `cargo fmt --all` at commit, `cargo clippy ... -D warnings` at push (local hooks, see Step 3 and
+  Step 4b)
 - **YAML**: builtin check-yaml (if .yaml/.yml files present)
 - **Secrets**: `detect-secrets` (reviewed `.secrets.baseline`) + `detect-private-key`, always
   included — see Step 6 and `references/secret-detection.md`.
@@ -56,6 +58,7 @@ find . -name "*.sql" -not -path "./.git/*" | head -1
 find . \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" \) \
   -not -path "./.git/*" -not -path "./node_modules/*" | head -1
 find . \( -name "*.yaml" -o -name "*.yml" \) -not -path "./.git/*" | head -1
+find . -name "Cargo.toml" -not -path "./.git/*" -not -path "*/target/*" | head -1
 ```
 
 Include a repo/hook only when matching files exist. On a freshly scaffolded
@@ -89,9 +92,40 @@ LINE_LIMITS = {
     ".tsx": 900,
     ".vue": 900,
     ".sql": 1200,
+    ".rs": 1000,  # code lines only, tests are counted separately (RUST_TEST_LINE_LIMIT)
     ".sh": 100,
     ".md": 1000,
 }
+RUST_TEST_LINE_LIMIT = 2000  # per .rs file, in addition to the 1000 code lines
+
+
+def rust_line_counts(path, lines):
+    """(code, test) line counts of a Rust file.
+
+    Test lines are a whole file under `tests/` or named `*_test(s).rs`, and every `#[cfg(test)]` item: up to the closing
+    brace at the attribute's own indentation (rustfmt layout), or the `;` of `#[cfg(test)] mod tests;`.
+    """
+    if "tests" in path.parts[:-1] or path.stem.endswith(("_test", "_tests")):
+        return 0, len(lines)
+    test = 0
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip().startswith("#[cfg(test)]"):
+            i += 1
+            continue
+        indent = " " * (len(lines[i]) - len(lines[i].lstrip()))
+        j = i + 1
+        while j < len(lines) and lines[j].lstrip().startswith("#["):
+            j += 1  # further attributes of the same item
+        if j < len(lines) and lines[j].rstrip().endswith(";"):
+            end = j
+        else:
+            while j < len(lines) and lines[j].rstrip() != indent + "}":
+                j += 1
+            end = min(j, len(lines) - 1)
+        test += end - i + 1
+        i = end + 1
+    return len(lines) - test, test
 
 
 def main():
@@ -137,7 +171,16 @@ def main():
                 print("-" * 40)
 
         # 2. Check line count limits
-        if extension in LINE_LIMITS:
+        if extension == ".rs":
+            code_lines, test_lines = rust_line_counts(path, lines)
+            if code_lines > LINE_LIMITS[".rs"] or test_lines > RUST_TEST_LINE_LIMIT:
+                failed = True
+                print(
+                    f"Error: File {file_path} too long ({code_lines} code lines, limit {LINE_LIMITS['.rs']}; "
+                    f"{test_lines} test lines, limit {RUST_TEST_LINE_LIMIT})"
+                )
+                print("-" * 40)
+        elif extension in LINE_LIMITS:
             limit = int(LINE_LIMITS[extension])
             if path.name.upper() == "AGENTS.MD":
                 limit = 1000  # Special case for AGENTS.MD
@@ -209,12 +252,20 @@ hooks = [
     { id = "biome", name = "biome", language = "system", entry = "bunx --bun @biomejs/biome check --write", files = '\\.(ts|tsx|js|jsx|vue)$' },
 ]
 
+[[repos]]                                 # include only if a Cargo.toml exists (Rust, Step 4b)
+repo = "local"
+hooks = [
+    { id = "cargo-fmt", name = "cargo fmt", language = "system", entry = "cargo fmt --all", types = ["rust"], pass_filenames = false },
+    { id = "cargo-clippy", name = "cargo clippy", language = "system", entry = "cargo clippy --workspace --all-targets --locked -- -D warnings", files = '(\.rs|Cargo\.(toml|lock)|rust-toolchain(\.toml)?|clippy\.toml)$', pass_filenames = false, stages = ["pre-push"] },
+]
+
 [[repos]]                                 # always include — file-size + forbidden-pattern guard
 repo = "local"
 hooks = [
     { id = "check-files", name = "Check File Quality", language = "system", entry = "uv run python scripts/check_files.py", types_or = [
         "sql",
         "python",
+        "rust",
         "ts",
         "vue",
         "shell",
@@ -230,7 +281,7 @@ hooks = [{ id = "detect-private-key" }]
 repo = "https://github.com/Yelp/detect-secrets"
 rev = "v1.5.0"                            # verify: https://github.com/Yelp/detect-secrets/releases
 hooks = [
-    { id = "detect-secrets", args = ["--baseline", ".secrets.baseline"], exclude = "uv\\.lock|bun\\.lock|package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|\\.lock\\.json$|\\.test_data\\.json$|^\\.secrets\\.baseline$" },
+    { id = "detect-secrets", args = ["--baseline", ".secrets.baseline"], exclude = "uv\\.lock|bun\\.lock|Cargo\\.lock|package-lock\\.json|pnpm-lock\\.yaml|yarn\\.lock|\\.lock\\.json$|\\.test_data\\.json$|^\\.secrets\\.baseline$" },
 ]
 ```
 
@@ -245,6 +296,16 @@ default rule set, so unconfigured repos suddenly report far more.
 
 **Tip on ruff rev**: run `uv run ruff --version` in the project to see the
 installed version, then use the matching tag from the ruff-pre-commit releases.
+
+**Rust hooks:** `cargo fmt --all` rewrites files like the other formatters (prek then fails the commit so you restage).
+Clippy needs a compile, so it runs at `pre-push` instead of on every commit. `pass_filenames = false` because cargo works
+on the whole workspace. Use `cargo fmt --all -- --check` instead where a hook must not modify files. The clippy hook matches
+`Cargo.toml`, `Cargo.lock` and toolchain files too (a dependency or toolchain change can break the build without touching a
+`.rs` file). The commands run from the directory of `prek.toml`: with the Cargo project in a sub-folder (`backend/Cargo.toml`)
+add `--manifest-path backend/Cargo.toml` to both entries.
+
+**Rust line limit:** `check_files.py` counts test lines separately: up to 1000 code lines and, in addition, 2000 test lines per
+`.rs` file. Test lines are every `#[cfg(test)]` item and a whole file under `tests/` or named `*_test.rs` / `*_tests.rs`.
 
 ---
 
@@ -295,6 +356,34 @@ line-ending = "auto"
 [tool.sqlfmt]
 line_length = 120
 ```
+
+---
+
+## Step 4b: Rust config (if a Cargo.toml exists)
+
+Skip for non-Rust projects. Don't overwrite what the project already has. Three files at the workspace root
+(next to the `Cargo.lock`, which stays committed):
+
+```toml
+# rust-toolchain.toml — one compiler for local runs and CI
+[toolchain]
+channel = "stable"                 # or a pinned version for reproducible CI
+components = ["rustfmt", "clippy"]
+```
+
+```toml
+# rustfmt.toml — same style as the other languages: 4 spaces, 120 columns
+max_width = 120
+```
+
+```toml
+# Cargo.toml — clippy lints once for the whole workspace; each member opts in with `[lints] workspace = true`
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }   # `-D warnings` in the hook / CI makes them errors
+```
+
+A single-crate project uses `[lints.clippy]` directly. `bdt lint` checks for exactly these three things
+(`rust-toolchain.toml`, clippy lints or `clippy.toml`, a `cargo fmt` hook in `prek.toml`).
 
 ---
 
@@ -491,6 +580,7 @@ Azure DevOps / GitHub Actions step: [references/secret-detection.md](references/
 
 ```bash
 prek install
+prek install --hook-type pre-push     # only with the Rust clippy hook (Step 3)
 ```
 
 This writes `.git/hooks/pre-commit` automatically — no manual hook file needed.
@@ -501,6 +591,7 @@ This writes `.git/hooks/pre-commit` automatically — no manual hook file needed
 
 ```bash
 prek run --all-files
+prek run --all-files --stage pre-push     # Rust: the clippy hook only runs at pre-push
 ```
 
 If a tool is missing (prek not found, uv not installed, bunx not available),
@@ -511,8 +602,8 @@ report it clearly and suggest the install command. Don't fail silently.
 ## After setup — tell the user
 
 - Which hooks were installed and why (based on detected file types)
-- `prek run --all-files` runs all hooks manually on every file
+- `prek run --all-files` runs all commit hooks manually on every file (`--stage pre-push` for the pre-push ones)
 - The git hook fires automatically on `git commit`
-- What was added/merged into `pyproject.toml`
+- What was added/merged into `pyproject.toml` (and, for Rust, `rust-toolchain.toml`, `rustfmt.toml`, the clippy lints)
 - Secret detection: the baseline size, which findings (file:line + type, no values) look real and need rotating, and
   whether a CI step was added (or why not)

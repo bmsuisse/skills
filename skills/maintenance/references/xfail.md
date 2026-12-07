@@ -11,6 +11,12 @@ grep -rnE "xfail|test\.fail|test\.fixme|it\.fails|\.todo\(" tests* --include=*.p
 uv run pytest -rxX -p no:randomly <paths>        # x = still failing as expected, X = XPASS (fixed, marker stale)
 ```
 
+Rust: `grep -rn '#\[ignore' --include=*.rs .` is the inventory (`#[should_panic]` is a contract that fails by itself when
+the panic stops, not a debt). `cargo test --workspace --locked -- --ignored` runs them: one that passes is a candidate for a
+stale marker, but an ignore can also mean "slow" or "needs a service": read the reason, and only remove the marker when the
+test runs in plain CI without extra resources. A `#[ignore]` without a reason string is a debt: `#[ignore = "bug #123: ..."]`.
+There is no strict mode to switch on, so the grep is the inventory.
+
 Python's `-rxX` summary lists the xfails with their `reason`. Non-strict xfail passes silently as XPASS, so
 the scan above, not a green run, is the inventory.
 
@@ -21,7 +27,7 @@ For each one, in this order:
 2. **Reason names an issue**: read it. Closed and fixed: remove the marker and verify. Open: leave it, pick it
    up in this run only if the fix is small.
 3. **No reason / no issue**: run it with the marker removed, read the failure, find out why. A real bug: fix it
-   (the test is the reproducer) or `bdt issue create --title "..."` and put the number in the `reason`. A wrong
+   (the test is the reproducer) or `bdt issue create --title "..."` and put the number in the `reason` (Rust: `#[ignore = "..."]`). A wrong
    test: fix the test. A feature that was never built: issue, keep the xfail with its number.
 4. **Every remaining xfail has a `reason` with an issue number.** Add `strict=True` to each (or
    `xfail_strict = true` under `[tool.pytest.ini_options]`) so a fixed bug fails the build instead of rotting.
