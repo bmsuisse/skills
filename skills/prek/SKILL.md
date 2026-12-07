@@ -76,8 +76,8 @@ into the project. Always include it: limits are per extension, so it's a no-op f
 uv add --dev "bmsdna-devtools>=1.14.0"        # Python projects: the hook runs `uv run bdt check-files`
 ```
 
-A project without a `pyproject.toml` (Rust, TypeScript only) uses `uvx --from "bmsdna-devtools>=1.14.0" bdt check-files`
-as the hook entry instead.
+A project without a `pyproject.toml` (Rust, TypeScript only), or one that supports Python older than 3.14 (bmsdna-devtools
+needs 3.14), uses `uvx --python 3.14 --from "bmsdna-devtools>=1.14.0" bdt check-files` as the hook entry instead.
 
 Defaults: `.py` 1200, `.ts` 600, `.tsx`/`.vue` 900, `.sql` 1200, `.md` 1000, `.sh` 100, `.rs` 1000 code lines plus 2000 test
 lines; `test_*.py`/`test_*.ts` 50% more, `AGENTS.md` 1000; no `RIGHT JOIN` / `JOIN LATERAL` / `CROSS APPLY` in `.sql`; lock
@@ -86,7 +86,7 @@ files and generated code are skipped. Change a limit or exclude legacy folders o
 silently loosening it because a file is already over.
 
 **Migrating a repo that has `scripts/check_files.py`:** point the hook at `bdt check-files`, delete the script, and carry
-its customised limits over (for example `line_limits = { ".md" = 500 }`). Run `bdt check-files` once over the repo: files that
+its customised limits over (for example `line_limits = { ".md" = 500 }`). Run `uv run bdt check-files` once over the repo: files that
 are already too long show up, and the hook only checks files you touch.
 
 ---

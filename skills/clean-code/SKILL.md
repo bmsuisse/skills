@@ -172,8 +172,8 @@ suggest this. Frontend equivalents: Biome and `tsc` (`coding-guidelines-typescri
 
 Both are mechanical, so enforce them instead of relying on review:
 
-- **File size**: `bdt check-files` (bmsdna-devtools; limits in `[tool.bdt.check_files]`), a prek local hook as set
-  up by the `prek` skill.
+- **File size**: `scripts/check_file_size.py` (stdlib, edit the `LIMITS` table):
+  a prek local hook with `pass_filenames = true`, same as OneSales' `check-files`.
 - **Duplication**: `uvx duplicatecode scan . --skip-tests --fail-on-found` in CI
   (offline, no embeddings), and `git diff origin/main | uvx duplicatecode diff --repo .`
   to catch a PR that re-implements existing code.
