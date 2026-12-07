@@ -2,9 +2,9 @@
 name: embed-apps
 plugin: coding
 description: >
-  Embed one BMS app (*.bmsuisse.ch) inside another: iframe on desktop Chrome, plain link on mobile, Entra login per app
-  via a sign-in popup. Trigger on: iframe, embed app, micro-frontend, super-app, cross-app components,
-  frame-ancestors, "sign in" button in an embed.
+  Embed one BMS app (*.bmsuisse.ch) inside another: iframe on desktop, plain link on mobile, Entra login per app
+  via a sign-in popup. Trigger on: embed a BMS app in another, iframe between BMS apps, /embed routes,
+  sign-in button in an embedded BMS app.
 ---
 
 # Embed BMS apps in each other
@@ -18,7 +18,8 @@ description: >
 - What breaks is **login inside the frame**: Entra refuses to render in a frame, and its cookies are third-party
   there (blocked on Safari/iOS, incognito, strict policies). So: **never redirect to Entra from inside a frame.**
 - Decision:
-  - Desktop (Chrome): iframe on a dedicated `/embed/*` route.
+  - Desktop (fine pointer + hover; all desktop browsers work, the sign-in popup never needs third-party cookies):
+    iframe on a dedicated `/embed/*` route.
   - Mobile / coarse pointer: plain link to the app (top-level redirect login works fine, Entra SSO is silent).
   - Not logged in inside the frame: show a **Sign in** button that opens a popup with the app's normal login.
 
@@ -27,16 +28,25 @@ description: >
 ### 1. Allow framing on `/embed/*` only
 
 ```python
-FRAME_ANCESTORS = "frame-ancestors 'self' https://*.bmsuisse.ch"
+def with_frame_ancestors(csp: str | None, value: str) -> str:
+    """Keep the app's other CSP directives, replace only frame-ancestors."""
+    parts = [p.strip() for p in (csp or "").split(";") if p.strip() and not p.strip().startswith("frame-ancestors")]
+    return "; ".join([*parts, f"frame-ancestors {value}"])
 
 @app.middleware("http")
 async def frame_policy(request: Request, call_next):
     resp = await call_next(request)
-    embed = request.url.path.startswith("/embed")
-    # merge into an existing CSP if the app sets one
-    resp.headers["Content-Security-Policy"] = FRAME_ANCESTORS if embed else "frame-ancestors 'none'"
-    if "x-frame-options" in resp.headers:
-        del resp.headers["x-frame-options"]
+    path = request.url.path
+    embed = path == "/embed" or path.startswith("/embed/")  # not startswith("/embed"): would match /embedding
+    resp.headers["Content-Security-Policy"] = with_frame_ancestors(
+        resp.headers.get("content-security-policy"),
+        "'self' https://*.bmsuisse.ch" if embed else "'none'",
+    )
+    if embed:
+        if "x-frame-options" in resp.headers:
+            del resp.headers["x-frame-options"]
+    else:
+        resp.headers["X-Frame-Options"] = "DENY"  # fallback for browsers without frame-ancestors
     return resp
 ```
 
@@ -90,7 +100,7 @@ function EmbedSignIn({ appName }: { appName: string }) {
 
 ```ts
 const HOST = /^https:\/\/[a-z0-9-]+\.bmsuisse\.ch$/;
-const hostOrigin = location.ancestorOrigins?.[0] ?? new URL(document.referrer).origin; // Chrome desktop only, which is the embed case
+const hostOrigin = location.ancestorOrigins?.[0] ?? (document.referrer ? new URL(document.referrer).origin : "");
 const send = (msg: object) => HOST.test(hostOrigin) && parent.postMessage(msg, hostOrigin);
 new ResizeObserver(() => send({ type: "bms:resize", height: document.documentElement.scrollHeight })).observe(document.body);
 ```
@@ -113,7 +123,10 @@ function EmbeddedApp({ path }: { path: string }) {
     const on = (e: MessageEvent) => {
       if (e.origin !== ORIGIN || e.source !== ref.current?.contentWindow) return;
       if (e.data?.type === "bms:resize") setHeight(e.data.height);
-      if (e.data?.type === "bms:navigate") window.location.assign(e.data.url);
+      if (e.data?.type === "bms:navigate") {
+        const url = new URL(String(e.data.url), ORIGIN);
+        if (url.origin === ORIGIN) window.location.assign(url); // never navigate to arbitrary URLs from a message
+      }
     };
     addEventListener("message", on);
     return () => removeEventListener("message", on);
