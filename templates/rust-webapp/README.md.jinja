@@ -69,7 +69,7 @@ Add a key: `uvx --from bmsdna-devtools bdt translate add SAVE en=Save de=Speiche
   The schema lives as `.sql` files under `database/` (layout: pgdevkit's `docs/database-layout.md`); `pgdb testdb`
   applies it for tests, a human applies it to production.
 - Postgres TLS (Azure Database for PostgreSQL requires it) is built in, see `src/tls.rs`: set `sslmode=require` in
-  `DATABASE_URL` (`verify-full` is accepted too). Without any `sslmode`, remote hosts default to `require` and
+  `DATABASE_URL` (`verify-full` is accepted too). Without an `sslmode` (or with `prefer`, which would silently fall back to plain text), remote hosts get `require` and
   `localhost` gets `disable` (the traffic never leaves the machine). When TLS is used the certificate is always
   verified by the operating system's verifier (Windows certificate store, macOS keychain, the Linux CA bundle: minimal
   container images need `ca-certificates`); a private CA goes in a PEM file named by `PGSSLROOTCERT`. A failed

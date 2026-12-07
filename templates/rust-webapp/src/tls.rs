@@ -63,9 +63,10 @@ fn extra_roots() -> Result<Vec<CertificateDer<'static>>, TlsError> {
 ///
 /// - `sslmode=verify-full` / `verify-ca` (what Azure's docs show) are accepted: `tokio-postgres` does not know them,
 ///   and [`connector`] verifies the certificate whenever TLS is used anyway.
-/// - Without any `sslmode`, a remote host gets `require` (no silent fall back to plain text), while `localhost`,
-///   loopback addresses and unix sockets get `disable`: that traffic never leaves the machine, and a local server with
-///   a self-signed certificate (e.g. Debian's packaged Postgres) would otherwise fail verification instead of working.
+/// - `prefer` (also what a missing `sslmode` means) is never allowed to fall back to plain text over the network: a
+///   remote host gets `require`. `localhost`, loopback addresses and unix sockets get `disable` instead: that traffic
+///   never leaves the machine, and a local server with a self-signed certificate (e.g. Debian's packaged Postgres)
+///   would otherwise fail verification instead of working. `require` and `disable` are taken as written.
 ///
 /// # Errors
 /// The string is not a valid Postgres connection string.
@@ -74,7 +75,7 @@ pub fn parse_config(database_url: &str) -> Result<Config, tokio_postgres::Error>
         .replace("sslmode=verify-full", "sslmode=require")
         .replace("sslmode=verify-ca", "sslmode=require");
     let mut config: Config = url.parse()?;
-    if !url.contains("sslmode=") {
+    if config.get_ssl_mode() == SslMode::Prefer {
         let remote = config.get_hosts().iter().any(is_remote);
         config.ssl_mode(if remote {
             SslMode::Require
@@ -118,6 +119,15 @@ mod tests {
             let url = format!("postgres://u:p@{host}:5432/app");
             assert_eq!(ssl_mode(&url), SslMode::Disable, "{host}");
         }
+    }
+
+    #[test]
+    fn require_and_disable_are_taken_as_written() {
+        let remote = "postgres://u:p@db.example.com/app";
+        assert_eq!(
+            ssl_mode(&format!("{remote}?sslmode=disable")),
+            SslMode::Disable
+        );
         assert_eq!(
             ssl_mode("postgres://u:p@localhost/app?sslmode=require"),
             SslMode::Require
@@ -125,15 +135,20 @@ mod tests {
     }
 
     #[test]
-    fn an_explicit_sslmode_wins() {
+    fn prefer_never_falls_back_to_plain_text_over_the_network() {
         let remote = "postgres://u:p@db.example.com/app";
         assert_eq!(
-            ssl_mode(&format!("{remote}?sslmode=disable")),
-            SslMode::Disable
+            ssl_mode(&format!("{remote}?sslmode=prefer")),
+            SslMode::Require
+        );
+        // Another parameter that merely contains the text must not count as an sslmode setting.
+        assert_eq!(
+            ssl_mode(&format!("{remote}?application_name=sslmode=foo")),
+            SslMode::Require
         );
         assert_eq!(
-            ssl_mode(&format!("{remote}?sslmode=prefer")),
-            SslMode::Prefer
+            ssl_mode("host=db.example.com user=u application_name=sslmode=foo"),
+            SslMode::Require
         );
     }
 
