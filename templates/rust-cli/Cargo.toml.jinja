@@ -1,0 +1,32 @@
+[package]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = {{ project_description | tojson }}
+edition = "2024"
+rust-version = "1.100"
+readme = "README.md"
+publish = false
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
+
+# Lint policy as in OneHub: clippy runs with -D warnings (`just check`), so only lints without hits are enabled.
+# Suppress with `#[expect(lint, reason = "...")]`, never a bare `#[allow]`.
+[lints.rust]
+unsafe_code = "forbid"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+wildcard_imports = "warn"
+string_add = "warn"
+rc_buffer = "warn"
+panic_in_result_fn = "warn"

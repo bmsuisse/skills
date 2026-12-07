@@ -1,0 +1,45 @@
+use std::error::Error;
+use std::time::Duration;
+
+use tokio::net::TcpListener;
+use tokio::signal;
+use tracing_subscriber::EnvFilter;
+
+use {{ package_name }}::api_docs::api;
+use {{ package_name }}::app::router;
+use {{ package_name }}::settings::Settings;
+use {{ package_name }}::state::AppState;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn Error>> {
+    // `{{ project_name }} --print-openapi` prints the OpenAPI document (what `just generate-api` feeds the frontend):
+    // no server, no database, nothing but JSON on stdout.
+    if std::env::args().nth(1).as_deref() == Some("--print-openapi") {
+        println!("{}", api().1.to_pretty_json()?);
+        return Ok(());
+    }
+
+    dotenvy::dotenv().ok();
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
+        .init();
+
+    let settings = Settings::from_env()?;
+    let state = AppState::connect_lazy(&settings.database_url, Duration::from_secs(5))?;
+
+    // BACKEND_PORT=0 lets the OS pick a free port; the log line shows which.
+    let listener = TcpListener::bind((settings.host, settings.port)).await?;
+    tracing::info!("listening on http://{}", listener.local_addr()?);
+    axum::serve(listener, router(state, &settings))
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
+    Ok(())
+}
+
+async fn shutdown_signal() {
+    if let Err(error) = signal::ctrl_c().await {
+        tracing::error!(%error, "cannot listen for ctrl-c");
+    }
+}

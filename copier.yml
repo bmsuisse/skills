@@ -11,10 +11,12 @@ _templates_suffix: .jinja
 
 template:
   type: str
-  help: Which template?
+  help: Which template? Default to Python; choose Rust only for very performance-sensitive code.
   choices:
-    "Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui)": python-webapp
-    "Python CLI (Typer)": python-cli
+    "Python web app (FastAPI + Postgres + React/TanStack/@bmsuisse/ui) - the default": python-webapp
+    "Python CLI (Typer) - the default": python-cli
+    "Rust web app (Axum + serde + utoipa, React frontend) - only for very performance-sensitive backends": rust-webapp
+    "Rust CLI (clap) - only for very performance-sensitive tools": rust-cli
 
 project_name:
   type: str
@@ -44,39 +46,43 @@ package_name:
 frontend_port:
   type: int
   help: Vite dev server port
-  when: "{{ template == 'python-webapp' }}"
+  when: "{{ template in ['python-webapp', 'rust-webapp'] }}"
   default: >-
     {% set ns = namespace(h=17) %}{% for c in project_name %}{% set ns.h = (ns.h * 31 + ('abcdefghijklmnopqrstuvwxyz0123456789-'.find(c) + 1)) % 49999 %}{% endfor %}{{ 10000 + ns.h }}
 
 backend_port:
   type: int
   help: FastAPI (granian) dev server port
-  when: "{{ template == 'python-webapp' }}"
+  when: "{{ template in ['python-webapp', 'rust-webapp'] }}"
   default: >-
     {% set ns = namespace(h=29) %}{% for c in project_name %}{% set ns.h = (ns.h * 37 + ('abcdefghijklmnopqrstuvwxyz0123456789-'.find(c) + 1)) % 49999 %}{% endfor %}{{ 10000 + ns.h + (1 if 10000 + ns.h == frontend_port else 0) }}
 
-# Post-generation steps run on `copy` only, never on `update`. `uvx copier copy --skip-tasks ...` renders without them.
+# Post-generation steps run on `copy` only, never on `update`. (No cargo step: the first `cargo build` resolves and
+# writes Cargo.lock; under the 5-day cooldown that can need the exception documented in .cargo/config.toml.)
+#  `uvx copier copy --skip-tasks ...` renders without them.
 # List form (no shell), so they behave the same on Windows.
 _tasks:
   - command: [git, init, -q]
     when: "{{ _copier_operation == 'copy' }}"
   - command: [uv, sync]
-    when: "{{ _copier_operation == 'copy' }}"
+    when: "{{ _copier_operation == 'copy' and template.startswith('python-') }}"
   - command: [bun, install]
     working_directory: frontend
-    when: "{{ _copier_operation == 'copy' and template == 'python-webapp' }}"
+    when: "{{ _copier_operation == 'copy' and template.endswith('-webapp') }}"
   # frontend/src/locales/*.json are generated from translations.toml and imported by src/lib/i18n.ts
   - command: [uv, run, bdt, translate]
     when: "{{ _copier_operation == 'copy' and template == 'python-webapp' }}"
+  - command: [uvx, --from, bmsdna-devtools, bdt, translate]
+    when: "{{ _copier_operation == 'copy' and template == 'rust-webapp' }}"
 
 _message_after_copy: |
   Project "{{ project_name }}" is ready in {{ _copier_conf.dst_path }}. Next:
 
     cd {{ _copier_conf.dst_path | basename }}
-  {%- if template == 'python-webapp' %}
+  {%- if template.endswith('-webapp') %}
     just db-up         # start Postgres
     just generate-api  # dump the OpenAPI schema + generate the typed client (needed before the frontend builds)
-    just dev           # FastAPI (:{{ backend_port }}) + Vite (:{{ frontend_port }}) together
+    just dev           # {{ 'FastAPI' if template == 'python-webapp' else 'Axum' }} (:{{ backend_port }}) + Vite (:{{ frontend_port }}) together
   {%- else %}
     just test
     just run hello World

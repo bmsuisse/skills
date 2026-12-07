@@ -1,0 +1,25 @@
+# {{ project_name }}
+
+{{ project_description or 'Command line tool built with Rust and clap.' }}
+
+## Use
+
+```bash
+cargo install --path .       # installs the `{{ project_name }}` command
+{{ project_name }} --help
+{{ project_name }} hello World
+```
+
+## Develop
+
+Task running is via [`just`](https://github.com/casey/just) — run `just` to list all recipes. The recipes use `bash` (on Windows: Git Bash on `PATH`).
+
+```bash
+just install
+just run hello World         # run the CLI from the working tree
+just test
+just check                   # rustfmt + clippy (-D warnings) + tests
+```
+
+Commands live in `src/main.rs` ([clap](https://docs.rs/clap) derive API); add one as a variant of the `Command` enum.
+Once it grows, move the logic into `src/lib.rs` and keep `main.rs` thin.

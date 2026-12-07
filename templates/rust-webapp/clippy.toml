@@ -1,0 +1,5 @@
+# Panicking is the assertion in tests; printing and dbg! are fine there too.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true

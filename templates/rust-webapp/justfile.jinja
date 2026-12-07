@@ -1,0 +1,71 @@
+set dotenv-load := true
+set shell := ["bash", "-uc"]
+
+default:
+    @just --list
+
+# Install all deps (backend + frontend)
+install:
+    cargo fetch
+    cd frontend && bun install
+    uvx --from bmsdna-devtools bdt translate
+
+# Start Postgres in the background
+db-up:
+    docker compose up -d db
+
+# Stop Postgres
+db-down:
+    docker compose down
+
+# Run the Axum backend (:{{ backend_port }})
+backend:
+    cargo run
+
+# Run the Vite frontend (:{{ frontend_port }})
+frontend:
+    uvx --from bmsdna-devtools bdt translate
+    cd frontend && bun run dev
+
+# Run backend + frontend together (Ctrl+C stops both)
+dev:
+    trap 'kill 0' EXIT
+    just backend & just frontend &
+    wait
+
+# Preview for agents/parallel worktrees: builds the frontend, then serves it together with the API on a port the OS
+# picks itself (BACKEND_PORT=0) and on this worktree's own database (see test-db-url), so it never collides with
+# another dev server or another worktree's data. Prints the URL ("listening on ...").
+agent-preview:
+    uvx --from bmsdna-devtools bdt translate
+    cd frontend && bun run build
+    DATABASE_URL="$(just test-db-url)" BACKEND_PORT=${BACKEND_PORT:-0} cargo run
+
+# DATABASE_URL of this worktree's own Postgres database (project + git branch): pgdevkit starts the shared test
+# container if needed, creates the database and applies database/ to it
+test-db-url:
+    @uvx --from 'pgdevkit[cli,db]' python scripts/test_db_url.py | tail -1
+
+# Regenerate the typed API client: dump the OpenAPI document, then run codegen
+generate-api:
+    cargo run --quiet -- --print-openapi > frontend/openapi.json
+    cd frontend && bun run generate-api
+
+# Run backend tests on this worktree's own database (see test-db-url)
+test:
+    DATABASE_URL="$(just test-db-url)" cargo test
+
+# Format check, clippy (warnings are errors) and tests
+check:
+    cargo fmt --check
+    cargo clippy --all-targets -- -D warnings
+    just test
+
+# Re-scan for secrets and update .secrets.baseline (written by the prek skill; the detect-secrets hook flags anything not in it)
+update-secrets-baseline:
+    uvx detect-secrets scan --baseline .secrets.baseline
+
+# Same check CI runs: detect-secrets + private-key detection over every tracked file
+check-secrets:
+    uvx prek run --all-files detect-secrets
+    uvx prek run --all-files detect-private-key

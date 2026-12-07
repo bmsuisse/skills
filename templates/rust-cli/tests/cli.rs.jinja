@@ -1,0 +1,38 @@
+use assert_cmd::Command;
+use predicates::str::contains;
+
+fn cli() -> Command {
+    Command::cargo_bin("{{ project_name }}").expect("binary is built by cargo test")
+}
+
+#[test]
+fn hello() {
+    cli()
+        .args(["hello", "World"])
+        .assert()
+        .success()
+        .stdout("Hello, World!\n");
+}
+
+#[test]
+fn hello_shout() {
+    cli()
+        .args(["hello", "World", "--shout"])
+        .assert()
+        .success()
+        .stdout("HELLO, WORLD!\n");
+}
+
+#[test]
+fn missing_argument_is_a_usage_error() {
+    cli().arg("hello").assert().code(2);
+}
+
+#[test]
+fn version() {
+    cli()
+        .arg("--version")
+        .assert()
+        .success()
+        .stdout(contains("{{ project_name }} 0.1.0"));
+}
