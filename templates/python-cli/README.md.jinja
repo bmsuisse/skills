@@ -1,0 +1,25 @@
+# {{ project_name }}
+
+{{ project_description or 'Command line tool built with Typer.' }}
+
+## Use
+
+```bash
+uv tool install .            # installs the `{{ project_name }}` command
+{{ project_name }} --help
+{{ project_name }} hello World
+```
+
+## Develop
+
+Task running is via [`just`](https://github.com/casey/just) — run `just` to list all recipes.
+
+```bash
+just install
+just run hello World         # run the CLI from the working tree
+just test
+just check                   # ruff + ty
+```
+
+Commands live in `src/{{ package_name }}/cli.py` ([Typer](https://typer.tiangolo.com)); add one by decorating a function
+with `@app.command()`. For a larger CLI, split commands into modules and register them with `app.add_typer(...)`.

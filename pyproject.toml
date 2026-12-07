@@ -11,6 +11,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pyright>=1.1.261",
+    "copier>=9.9",
     "pytest>=8,<9",
     "ruff>=0.17.4",
     "ty>=0.0.100",
@@ -41,6 +42,7 @@ reportMissingModuleSource = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "skills/history-lessons/scripts"]
+markers = ["slow: installs dependencies / needs network"]
 # codeunit-analyzer's scripts import their sibling modules by bare name
 pythonpath = ["skills/codeunit-analyzer", "skills/codeunit-analyzer/scripts", "skills/databricks-cli/scripts"]
 
@@ -50,7 +52,8 @@ indent-width = 4
 target-version = "py311"
 # "*.md": ruff 0.16+ also lints/formats Python blocks in Markdown (skill docs and scaffold templates must stay verbatim).
 # evals fixtures: deliberately broken/unidiomatic code that the skill evals analyse; "fixing" them would invalidate the evals.
-extend-exclude = ["*.md", ".worktrees", ".claude", "skills/*/evals/fixtures"]
+# templates: Copier project templates; their generated output is linted by tests/templates and the templates workflow.
+extend-exclude = ["*.md", ".worktrees", ".claude", "templates", "skills/*/evals/fixtures"]
 
 [tool.ruff.format]
 indent-style = "space"
@@ -89,14 +92,12 @@ ignore = ["ANN401"]  # `Any` is a warning via the ruff-warn-any prek hook, not a
 # The package directory is named after the skill (hyphenated), imposed by the skill layout.
 "skills/codeunit-analyzer/__init__.py" = ["N999"]
 "skills/codeunit-analyzer/scripts/__init__.py" = ["N999"]
-# The scaffold's embedded file templates must stay verbatim (their text is the generated output).
-"skills/init-app-stack/scripts/create.py" = ["E501"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
 [tool.ty.src]
-exclude = [".worktrees", ".claude", "skills/*/evals/fixtures"]
+exclude = [".worktrees", ".claude", "templates", "skills/*/evals/fixtures"]
 
 [tool.ty.environment]
 # Skill scripts import their sibling modules by bare name (they are run as `python scripts/<name>.py`).

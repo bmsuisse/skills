@@ -1,0 +1,69 @@
+set dotenv-load := true
+set shell := ["bash", "-uc"]
+
+default:
+    @just --list
+
+# Install all deps (backend + frontend)
+install:
+    uv sync
+    cd frontend && bun install
+    uv run bdt translate
+
+# Start Postgres in the background
+db-up:
+    docker compose up -d db
+
+# Stop Postgres
+db-down:
+    docker compose down
+
+# Run the FastAPI backend (:{{ backend_port }})
+backend:
+    uv run dev
+
+# Run the Vite frontend (:{{ frontend_port }})
+frontend:
+    uv run bdt translate
+    cd frontend && bun run dev
+
+# Run backend + frontend together (Ctrl+C stops both)
+dev:
+    trap 'kill 0' EXIT
+    just backend & just frontend &
+    wait
+
+# Isolated, port-agnostic preview for agents/parallel worktrees: provisions
+# its own pgdevkit-scoped Postgres database, builds the frontend once, and
+# serves it from the backend on a free port the OS picks itself (never kills
+# another worktree's dev server, never touches another workspace's data).
+# Prints the URL when ready. Override the port with --port <n> or BACKEND_PORT.
+agent-preview *args:
+    uv run bdt translate
+    uv run python scripts/agent_preview.py start {% raw %}{{args}}{% endraw %}
+
+# Check whether a preview is already running for this workspace
+agent-preview-status:
+    uv run python scripts/agent_preview.py status
+
+# Stop the preview running for this workspace, if any
+agent-preview-stop:
+    uv run python scripts/agent_preview.py stop
+
+# Regenerate the typed API client: dump the OpenAPI schema, then run codegen
+generate-api:
+    uv run python -m backend.dump_openapi
+    cd frontend && bun run generate-api
+
+# Run backend tests (spins up/reuses the shared pgdevkit test container)
+test:
+    uv run pytest
+
+# Re-scan for secrets and update .secrets.baseline (written by the prek skill; the detect-secrets hook flags anything not in it)
+update-secrets-baseline:
+    uvx detect-secrets scan --baseline .secrets.baseline
+
+# Same check CI runs: detect-secrets + private-key detection over every tracked file
+check-secrets:
+    uvx prek run --all-files detect-secrets
+    uvx prek run --all-files detect-private-key

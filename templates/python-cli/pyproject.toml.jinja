@@ -1,0 +1,37 @@
+[project]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = {{ project_description | tojson }}
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "typer>=0.29.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.0.0",
+]
+
+[project.scripts]
+{{ project_name }} = "{{ package_name }}.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+exclude-newer = "5 days"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+{% set fastapi = false %}{% include "templates/_shared/python-ruff.toml.jinja" %}
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ty.src]
+exclude = [".worktrees", ".claude"]

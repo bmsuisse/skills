@@ -1,0 +1,51 @@
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+// `about` is the description from Cargo.toml
+#[command(version, about, arg_required_else_help = true)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Say hello (replace this with your own commands).
+    Hello {
+        /// Who to greet.
+        name: String,
+        /// Greet loudly.
+        #[arg(long)]
+        shout: bool,
+    },
+}
+
+fn greeting(name: &str, shout: bool) -> String {
+    let greeting = format!("Hello, {name}!");
+    if shout {
+        greeting.to_uppercase()
+    } else {
+        greeting
+    }
+}
+
+fn main() {
+    match Cli::parse().command {
+        Command::Hello { name, shout } => println!("{}", greeting(&name, shout)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::greeting;
+
+    #[test]
+    fn greets() {
+        assert_eq!(greeting("World", false), "Hello, World!");
+    }
+
+    #[test]
+    fn shouts() {
+        assert_eq!(greeting("World", true), "HELLO, WORLD!");
+    }
+}

@@ -1,0 +1,79 @@
+# {{ project_name }}
+
+Full-stack app: Vite + React + TanStack (Router/Query/Form/Table/Virtual) + Zustand on the frontend,
+FastAPI + pgdevkit (psycopg) on the backend, Postgres 17 in Docker.
+
+## Dev
+
+Task running is via [`just`](https://github.com/casey/just) — run `just` to list all recipes.
+
+```bash
+cp frontend/.env.example frontend/.env
+cp .env.example .env
+
+just install       # uv sync + bun install + generate locale files
+just db-up         # Postgres on :5432
+just generate-api  # dump OpenAPI schema + generate the typed client (once, and after backend model changes)
+just dev           # FastAPI (:{{ backend_port }}) + Vite (:{{ frontend_port }}) together
+
+# or run them separately:
+just backend     # FastAPI on :{{ backend_port }}
+just frontend    # Vite on :{{ frontend_port }} (run in a second terminal)
+```
+
+## Agent preview (multiple worktrees/agents at once)
+
+`just dev` hardcodes ports {{ backend_port }}/{{ frontend_port }}. If more than one worktree or
+agent might be running dev/screenshot work on this machine at the same time,
+use `just agent-preview` instead — it provisions its own pgdevkit-scoped
+Postgres database, builds the frontend once, and serves it from the backend
+on a free port the OS picks itself (never kills another process, never
+touches another workspace's data):
+
+```bash
+just agent-preview            # prints the URL when ready, e.g. http://127.0.0.1:53214
+just agent-preview --rebuild  # force a fresh `bun run build` first
+just agent-preview-status     # check if one is already running for this workspace
+just agent-preview-stop       # stop it
+```
+
+Pass `--port <n>` (or set `BACKEND_PORT`) to pin the port instead of letting
+the OS pick one.
+
+## Tests
+
+```bash
+just test
+```
+
+Uses [pgdevkit](https://github.com/bmsuisse/pgdevkit)'s `ensure_testdb()` fixture
+(see `tests/conftest.py`) — starts the shared `pgdevkit-postgres` container if
+needed, creates a database scoped to this project+branch, and applies every
+`.sql` file under `database/` before tests run.
+
+## Regenerate typed API client
+
+```bash
+just generate-api
+```
+
+Runs `backend/dump_openapi.py` (imports the FastAPI app directly, no running
+server needed) to write `frontend/openapi.json`, then `@hey-api/openapi-ts`
+generates `frontend/src/lib/generated/` — a typed SDK, TanStack Query options,
+and Zod runtime validators. Commit the generated output; it's the reviewable
+record of the frontend/backend contract, not a build artifact.
+
+## Translations
+
+UI text lives in `translations.toml`; `uv run bdt translate` generates the git-ignored
+`frontend/src/locales/<lng>.json` (run by `just install`, `just frontend`, `just agent-preview`).
+Add a key: `uv run bdt translate add SAVE en=Save de=Speichern fr=Enregistrer it=Salva`.
+
+## Stack notes
+
+- No ORM. Postgres access via [pgdevkit](https://github.com/bmsuisse/pgdevkit)'s
+  `pgdevkit.db` (psycopg) — see `backend/db.py`. Schema lives as `.sql` files
+  under `database/`; see pgdevkit's `docs/database-layout.md` for the convention.
+- File-based routing: add files under `frontend/src/routes/`.
+- Client state: `useState` + Context first. Zustand only when crossing distant components.
+- URL state (filters, pagination): TanStack Router search params, not Zustand.

@@ -1,0 +1,43 @@
+//! The router and its middleware stack.
+
+use std::path::Path;
+
+use axum::Router;
+use axum::routing::get;
+use tower_http::cors::{AllowHeaders, AllowMethods, CorsLayer};
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::trace::TraceLayer;
+
+use crate::api_docs::api;
+use crate::settings::Settings;
+use crate::state::AppState;
+
+/// The complete application: API, `/openapi.json`, CORS, request tracing and, when `frontend/dist` exists
+/// (after `bun run build`, as under `just agent-preview`), the built frontend.
+pub fn router(state: AppState, settings: &Settings) -> Router {
+    let (router, openapi) = api();
+    // The generated client sends cookies (`credentials: "include"`), which browsers only accept from an
+    // explicit origin list with mirrored (not wildcard) methods and headers.
+    let cors = CorsLayer::new()
+        .allow_origin(settings.cors_origins.clone())
+        .allow_methods(AllowMethods::mirror_request())
+        .allow_headers(AllowHeaders::mirror_request())
+        .allow_credentials(true);
+    let router = router
+        .route(
+            "/openapi.json",
+            get(move || async move { axum::Json(openapi) }),
+        )
+        .layer(cors)
+        .layer(TraceLayer::new_for_http())
+        .with_state(state);
+
+    let dist = Path::new("frontend/dist");
+    if dist.is_dir() {
+        // Registered last: the API routes above always match first.
+        router
+            .fallback_service(ServeDir::new(dist).fallback(ServeFile::new(dist.join("index.html"))))
+    } else {
+        router
+    }
+}

@@ -1,0 +1,7 @@
+import { client } from "./generated/client.gen";
+
+client.setConfig({
+    // the backend runs on the machine the page was loaded from (localhost, or GRANIAN_HOST's address)
+    baseUrl: import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:{{ backend_port }}`,
+    credentials: "include",
+});

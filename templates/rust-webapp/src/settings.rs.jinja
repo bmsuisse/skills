@@ -1,0 +1,70 @@
+//! Runtime settings, read from the environment (a `.env` file is loaded first, see `main.rs`).
+
+use std::env;
+use std::net::IpAddr;
+
+use axum::http::HeaderValue;
+
+#[derive(Clone, Debug)]
+pub struct Settings {
+    pub host: IpAddr,
+    pub port: u16,
+    pub database_url: String,
+    pub cors_origins: Vec<HeaderValue>,
+}
+
+impl Settings {
+    /// Settings from the environment, with the defaults of a local `just dev` setup.
+    ///
+    /// # Errors
+    /// Returns a message naming the variable when one of them cannot be parsed.
+    pub fn from_env() -> Result<Self, String> {
+        // GRANIAN_HOST is the variable the frontend dev server reads to listen on a LAN address; honouring it here
+        // moves both to the same address with one setting (the name is historical, there is no granian in this stack).
+        let host = env::var("GRANIAN_HOST").ok().filter(|h| !h.is_empty());
+        let port = env::var("BACKEND_PORT").unwrap_or_else(|_| "{{ backend_port }}".into());
+
+        Ok(Self {
+            host: host
+                .as_deref()
+                .unwrap_or("127.0.0.1")
+                .parse()
+                .map_err(|e| format!("GRANIAN_HOST: {e}"))?,
+            port: port.parse().map_err(|e| format!("BACKEND_PORT: {e}"))?,
+            database_url: env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/app".into()),
+            cors_origins: cors_origins(host.as_deref())?,
+        })
+    }
+}
+
+fn cors_origins(host: Option<&str>) -> Result<Vec<HeaderValue>, String> {
+    let origins: Vec<String> = if let Ok(list) = env::var("CORS_ORIGINS") {
+        list.split(',')
+            .map(|o| o.trim().to_owned())
+            .filter(|o| !o.is_empty())
+            .collect()
+    } else {
+        let mut origins = vec!["http://localhost:{{ frontend_port }}".to_owned()];
+        // A wildcard address says nothing about the address the browser uses: set CORS_ORIGINS for that.
+        match host {
+            Some(h) if h != "0.0.0.0" && h != "::" && h.contains(':') => {
+                origins.push(format!("http://[{h}]:{{ frontend_port }}"));
+            }
+            Some(h) if h != "0.0.0.0" => origins.push(format!("http://{h}:{{ frontend_port }}")),
+            _ => {}
+        }
+        origins
+    };
+    // Credentialed CORS (cookies) never works with a wildcard origin, so fail at startup instead of in the browser.
+    if origins.iter().any(|o| o == "*") {
+        return Err(
+            "CORS_ORIGINS: list explicit origins, `*` cannot be combined with credentials"
+                .to_owned(),
+        );
+    }
+    origins
+        .iter()
+        .map(|o| HeaderValue::from_str(o).map_err(|e| format!("CORS_ORIGINS: {o}: {e}")))
+        .collect()
+}

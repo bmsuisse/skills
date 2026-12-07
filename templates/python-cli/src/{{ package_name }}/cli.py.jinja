@@ -1,0 +1,34 @@
+"""Command line interface of {{ project_name }}."""
+
+from importlib import metadata
+from typing import Annotated
+
+import typer
+
+app = typer.Typer(help={{ (project_description or project_name) | tojson }}, no_args_is_help=True)
+
+
+def _print_version(show: bool) -> None:
+    if show:
+        typer.echo(metadata.version("{{ project_name }}"))
+        raise typer.Exit
+
+
+@app.callback()
+def main(
+    show_version: Annotated[
+        bool,
+        typer.Option("--version", callback=_print_version, is_eager=True, help="Show the version and exit."),
+    ] = False,
+) -> None:
+    """Command line entry point; options given before the command apply to all commands."""
+
+
+@app.command()
+def hello(
+    name: Annotated[str, typer.Argument(help="Who to greet.")],
+    shout: Annotated[bool, typer.Option(help="Greet loudly.")] = False,
+) -> None:
+    """Say hello (replace this with your own commands)."""
+    greeting = f"Hello, {name}!"
+    typer.echo(greeting.upper() if shout else greeting)

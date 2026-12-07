@@ -1,0 +1,28 @@
+name: Project templates
+on:
+  pull_request:
+    paths: [copier.yml, templates/**, tests/templates/**, pyproject.toml, .github/workflows/templates.yml]
+permissions:
+  contents: read
+jobs:
+  render-and-build:
+    runs-on: ubuntu-latest
+    # The Rust web app's tests run against a real Postgres (the same DATABASE_URL `just test` provides locally).
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: oven-sh/setup-bun@v2
+      # Renders every template (tasks skipped) and lints it, tests `copier update`, then generates each project with its
+      # post-generation tasks and runs its own checks (ruff, ty, rustfmt, clippy, cargo test, biome, generate-api, vite build, ...).
+      # rust-toolchain.toml makes rustup fetch the pinned Rust version on first use.
+      - run: uv run pytest tests/templates -q

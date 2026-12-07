@@ -1,0 +1,5 @@
+# Pinned like OneHub: the toolchain and `rust-version` in Cargo.toml move together.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

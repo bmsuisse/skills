@@ -1,0 +1,23 @@
+[HELLO]
+en = "Hello"
+de = "Hallo"
+fr = "Bonjour"
+it = "Ciao"
+
+[GET_STARTED]
+en = "Get started"
+de = "Loslegen"
+fr = "Commencer"
+it = "Inizia"
+
+[BACKEND]
+en = "Backend"
+de = "Backend"
+fr = "Backend"
+it = "Backend"
+
+[UNREACHABLE]
+en = "unreachable"
+de = "nicht erreichbar"
+fr = "injoignable"
+it = "non raggiungibile"

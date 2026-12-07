@@ -35,3 +35,6 @@ tmp_alperf
 .claude/worktrees/
 .codegraph/
 bms-ui-review-workspace/
+
+# Copier templates ship .env.example files (as .env.example.jinja)
+!templates/**/.env.example.jinja

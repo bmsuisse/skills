@@ -1,0 +1,27 @@
+from typer.testing import CliRunner
+
+from {{ package_name }}.cli import app
+
+runner = CliRunner()
+
+
+def test_hello() -> None:
+    result = runner.invoke(app, ["hello", "World"])
+    assert result.exit_code == 0
+    assert result.output.strip() == "Hello, World!"
+
+
+def test_hello_shout() -> None:
+    result = runner.invoke(app, ["hello", "World", "--shout"])
+    assert result.exit_code == 0
+    assert result.output.strip() == "HELLO, WORLD!"
+
+
+def test_missing_argument_is_a_usage_error() -> None:
+    assert runner.invoke(app, ["hello"]).exit_code == 2
+
+
+def test_version() -> None:
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.output.strip()
