@@ -26,3 +26,21 @@ bmsuisse/skills); read them, don't copy the config from here, so it can't go sta
 5. Already on the baseline and clean: say so, no commit. `bdt lint` checks that ruff, ty, pytest and prek are declared.
 
 Don't touch `[tool.ruff]` in non-Python repos and don't add ruff/ty to a project that has no `pyproject.toml`.
+
+## Rust
+
+For a project with a `Cargo.toml` the baseline is the `prek` skill's "Step 4b": `rust-toolchain.toml` (channel plus the
+`rustfmt` and `clippy` components), `rustfmt.toml` (`max_width = 120`), clippy lints in `[workspace.lints.clippy]` (or `[lints.clippy]`)
+that every member inherits with `[lints] workspace = true`, and the `cargo-fmt` / `cargo-clippy` hooks in `prek.toml`. Do `bump` first,
+**one commit per numbered step**, per Cargo workspace root:
+
+1. **Toolchain pinned, components present**: add or raise `rust-toolchain.toml`; `rustup show` must match what CI installs.
+2. **Config matches the baseline** (read the `prek` skill, don't copy from here): the lints table, `rustfmt.toml`, members
+   inheriting the workspace lints (`cargo metadata --no-deps --format-version 1` lists the members; a member without
+   `[lints] workspace = true` isn't linted by the workspace table).
+3. **`prek.toml`**: the two hooks exist (clippy at `pre-push`), CI runs the same two commands.
+4. **Run both**: `cargo fmt --all`, then `cargo clippy --workspace --all-targets --all-features --locked --fix --allow-dirty` and
+   `cargo clippy --workspace --all-targets --locked -- -D warnings`. Enabling a new lint group (`pedantic`, `nursery`) on an old codebase
+   floods: one group per commit. Fix violations; an `#[allow(clippy::x)]` needs a reason comment, and a group that truly doesn't fit is
+   left out deliberately with the reason in the PR. Too big to finish: leave it out, `bdt issue create --title "..."`, link it.
+5. Already on the baseline and clean: say so, no commit. `bdt lint` checks the toolchain pin, clippy config and `cargo fmt` hook exist.

@@ -16,6 +16,8 @@ For any new backend feature, test it twice, in this order:
 
 1. **HTTP-level test first** — real app, real DB, no browser. In Python:
    `httpx.AsyncClient(transport=ASGITransport(app=app))` against a live route.
+   In Rust: an integration test in `tests/` that builds the real router (axum: call it with
+   `tower::ServiceExt::oneshot`, or bind `127.0.0.1:0` and use `reqwest` when the test needs real sockets or middleware).
    Cheapest way to lock down request/response shape, status codes, and
    permission checks.
 2. **Playwright e2e for the same flow** — drives the actual UI against a live
@@ -33,11 +35,15 @@ actually works end to end. Don't write only one.
 Use them freely as scratch scaffolding while you (the agent) work out a
 tricky piece of logic, but they don't run in CI and don't need to be
 committed — delete them once the HTTP and e2e tests above cover the feature.
+In Rust the same goes for `#[cfg(test)]` modules next to the code: scratch, unless they test a complex algorithm (see
+"Not everything requires tests"). The committed tests are the integration tests in `tests/` (they only see the public API, which
+is what the HTTP tier needs), and a library crate's public contract is tested the same way.
 
 ## Keep files small
 
 One file per endpoint or per UI flow, not one giant `test_api.py` /
-`test_app.spec.ts` covering everything. Split as soon as a file drifts
+`test_app.spec.ts` covering everything. In Rust every file directly in `tests/` is compiled as its own crate, so one file
+per endpoint also keeps compile time down; shared helpers go in `tests/common/mod.rs`. Split as soon as a file drifts
 toward covering more than one feature — small files are what makes "check
 one flow in isolation" cheap for both humans and agents.
 
@@ -45,7 +51,9 @@ one flow in isolation" cheap for both humans and agents.
 
 Use pgdevkit's `.test_data.json` sidecar convention for seeding rows —
 `skillup add bmsuisse/pgdevkit --skill pgdevkit` for the full skill; don't
-reinvent fixture loading per project.
+reinvent fixture loading per project. A Rust service uses the same local test
+database (`pgdb testdb` starts it, it is not Python-specific) and `#[sqlx::test]`, which creates
+an isolated database per test from `DATABASE_URL`, so tests can run in parallel.
 
 ## Don't run the full suite locally
 
@@ -54,7 +62,7 @@ unless there's a very good reason (e.g. suspecting a cross-test interaction
 that only shows up running everything together) — it's slow, and green
 locally doesn't replace a green CI run anyway. Run only the tests for what
 changed: the specific file(s) you touched, or the specific new test(s) you
-just wrote.
+just wrote (Rust: `cargo test --test <file> <name>`, or `cargo nextest run -E 'test(<name>)'`).
 
 ## Mock only when unavoidable
 

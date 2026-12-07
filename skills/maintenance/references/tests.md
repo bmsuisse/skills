@@ -9,7 +9,11 @@ project** (see [bump.md](bump.md) for finding them); needs the test DB up (`pgde
 ```bash
 uv run pytest --durations=25 --durations-min=1.0 -p no:randomly <paths>           # slowest tests *and* setup/teardown
 bunx playwright test --reporter=json > pw-report.json                               # per-test duration in the report
+cargo nextest run --workspace --locked                                              # Rust: slow tests are flagged; tune [profile.default] slow-timeout in .config/nextest.toml
 ```
+
+Rust: plain `cargo test` shows no per-test times on stable, so use `cargo-nextest` (`cargo install cargo-nextest --locked`). Compile time dominates before test time: check `cargo build --timings` and a
+shared `target` dir in CI before blaming the tests.
 
 Playwright: sort `suites[].specs[].tests[].results[].duration` of the JSON report (or open the HTML report). Look at
 setup/fixture time as well as test time: a slow fixture is paid by every test using it.
@@ -30,12 +34,17 @@ A test is flaky if it fails and passes on the same commit. Sources of evidence: 
 for i in 1 2 3 4 5; do uv run pytest -p no:randomly -q -x <paths> || echo "run $i failed"; done   # same order, 5 times
 uv run pytest -p randomly -q <paths>                                                              # order dependence (pytest-randomly)
 bunx playwright test --repeat-each=10 --retries=0 <spec>                                          # one e2e spec, no hidden retries
+cargo nextest run --workspace --locked --retries 2                                  # Rust: a test that passes on retry is reported FLAKY
+for i in 1 2 3 4 5; do cargo test --locked -- --test-threads=1 || echo "run $i failed"; done  # serial: parallel interference or not?
 ```
 
 Run a suspect alone, then with its neighbours: passes alone and fails in the suite means shared state or order.
 Common causes: shared or leaked state between tests (module globals, DB rows, files, env vars); time and timezone
 (`now()`, midnight, DST); ordering assumptions (no `order by`, dict/set order); race conditions and fixed waits
 in e2e; port or file collisions between parallel workers; data that depends on the date.
+
+Rust: `--test-threads=1` passing while the parallel run fails means shared state (a fixed port, a file, a shared database or
+a `static`); give each test its own (`#[sqlx::test]` creates a database per test, port `0` picks a free one, `tempfile` for paths).
 
 Fix the cause. Not: more retries, longer sleeps, `--reruns` (that hides it), or `xfail`. A flake you can't pin down
 in reasonable time: `bdt issue create --title "..."` (failure output, how often, what you ruled out; search first, no
@@ -54,10 +63,11 @@ break on every refactor without catching anything. Candidates:
 - two tests of the same tier with the same flow and different names, or the same assertions repeated across cases. An
   HTTP test plus an e2e spec of the *same flow* is the intended pairing of `testing-strategy`: keep it, but trim the e2e
   spec's backend assertions if it re-checks what the HTTP test does;
-- committed `test*_temp.py` / `test*_temp.ts` scratch files: delete them and make sure `.gitignore` has the
+- Rust: `#[test]`s inside `#[cfg(test)]` modules that only restate the function above them; `#[test]`s with no `assert*`;
+- committed `test*_temp.py` / `test*_temp.ts` / `test*_temp.rs` scratch files: delete them and make sure `.gitignore` has the
   `test*_temp.*` patterns.
 
-Find them by reading, with coverage as a hint (needs `pytest-cov`: `uv add --dev pytest-cov` if missing, don't commit it just for this):
+Find them by reading, with coverage as a hint (Rust: `cargo llvm-cov nextest --workspace` with `cargo-llvm-cov`, `--html` for the per-line view; Python needs `pytest-cov`: `uv add --dev pytest-cov` if missing, don't commit it just for this):
 `uv run pytest --cov --cov-context=test`, then `uv run coverage json --show-contexts` writes `coverage.json` with, per line,
 which tests ran it; a test whose own lines (outside shared fixtures and imports) number a handful is a
 candidate, not a verdict. Read each candidate before deleting.

@@ -5,7 +5,8 @@ Tools only *suggest*. Verify each candidate before deleting.
 **Run per project directory**, not at the repo root: every dir with a `pyproject.toml` / `bun.lock`
 (`find . \( -name pyproject.toml -o -name bun.lock \) -not -path '*/node_modules/*' -not -path './.*'`). knip and biome
 fail or lie at a root without `package.json` (monorepos have `frontend/` or one per app, run `bun install --frozen-lockfile` first; a root `package.json` without lockfile is a stray).
-A virtual uv workspace root can't run deptry: run it per member.
+A virtual uv workspace root can't run deptry: run it per member. Rust: per Cargo workspace root (a `Cargo.toml` with
+`[workspace]`, or a single crate), not per member crate.
 
 | Scope | Command |
 |---|---|
@@ -15,6 +16,8 @@ A virtual uv workspace root can't run deptry: run it per member.
 | Python unused deps | `uv run --with deptry deptry . --ignore DEP001,DEP003,DEP004` (those are import problems, not dead code) |
 | TS/React files, exports, deps | `bun x knip` |
 | TS unused imports/vars | `bun x @biomejs/biome lint src --only=correctness/noUnusedImports --only=correctness/noUnusedVariables` |
+| Rust unused code | `cargo check --workspace --all-targets --all-features --locked`, then read the `dead_code` / `unused_*` warnings (rustc's own lints, on by default, accurate for private items) |
+| Rust unused deps | `cargo machete` (fast, may miss renamed/macro-only use) or `cargo +nightly udeps --workspace --all-targets` (accurate, needs nightly) |
 
 ## bdt dead-code
 
@@ -53,6 +56,12 @@ catch-all, `/auth/*`, `/test/*`: add them to `exclude_paths`. Big repo adopting 
   `fastexcel`, `websockets`): ask before removing. A dependency imported only by another workspace member (`lib/`)
   belongs in that member's pyproject.
 
+- **rustc `dead_code`** never flags a `pub` item of a library crate (it can't know the callers) and treats everything
+  reachable from a binary's `main` as live: for a lib, check the callers in other repos (`/cross-repo-discovery`) before
+  deleting a `pub` item. `#[allow(dead_code)]` is a marker to look at, not a verdict; `cfg(feature = ...)` code is only
+  checked with that feature (`--all-features`). cargo-machete false positives (a crate used only by a macro or build
+  script) go in `[package.metadata.cargo-machete] ignored = [...]` with the reason.
+
 ## Triage and remove
 
 Before deleting, check for: dynamic use (`getattr`, string imports, entry points, decorator registration, templates,
@@ -61,5 +70,5 @@ API, webhooks, health/auth routes); use via DB/config (procedure names, flags, a
 Test-only callers are dead too. Per candidate: **delete**, **keep + exclude** (tool config), or **ask**.
 
 Remove one logical unit per commit (route + its SQL + tests + regenerated client), then `uv remove` (`--group <g>`
-for dev/group deps) / `bun remove` unused dependencies separately. Delete, don't comment out. Re-run the tool, type
+for dev/group deps) / `bun remove` / `cargo remove` unused dependencies separately. Delete, don't comment out. Re-run the tool, type
 check and relevant tests.
