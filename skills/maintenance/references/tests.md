@@ -44,7 +44,7 @@ Common causes: shared or leaked state between tests (module globals, DB rows, fi
 in e2e; port or file collisions between parallel workers; data that depends on the date.
 
 Rust: `--test-threads=1` passing while the parallel run fails means shared state (a fixed port, a file, a shared database or
-a `static`); give each test its own (`#[sqlx::test]` creates a database per test, port `0` picks a free one, `tempfile` for paths).
+a `static`); give each test its own (its own rows or schema in the test database, port `0` picks a free one, `tempfile` for paths).
 
 Fix the cause. Not: more retries, longer sleeps, `--reruns` (that hides it), or `xfail`. A flake you can't pin down
 in reasonable time: `bdt issue create --title "..."` (failure output, how often, what you ruled out; search first, no

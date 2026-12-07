@@ -53,9 +53,10 @@ one flow in isolation" cheap for both humans and agents.
 Use pgdevkit's `.test_data.json` sidecar convention for seeding rows —
 `skillup add bmsuisse/pgdevkit --skill pgdevkit` for the full skill; don't
 reinvent fixture loading per project. A Rust service uses the same local test
-database (`pgdb testdb` starts it, it is not Python-specific) and `#[sqlx::test]` (sqlx
-with the `migrate` feature): the test takes a `pool: PgPool` argument, gets its own database created from `DATABASE_URL` with
-the migrations applied, and must hand that pool to the router it builds; then tests can run in parallel.
+database (`pgdb testdb` starts it and applies `database/`, it is not Python-specific): the project's `just test` exports
+its `DATABASE_URL`, the test builds its pool and router from it (as the `rust-webapp` template's `tests/api.rs` does). To run
+tests in parallel, give each its own rows (unique keys) or its own schema, or roll back a transaction at the end, rather
+than sharing mutable rows.
 
 ## Don't run the full suite locally
 
