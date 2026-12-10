@@ -9,7 +9,7 @@ uvx --python 3.14 --from pgqueuer==<locked version> --with asyncpg pgq sql insta
 ```
 
 Prints plain DDL, no DB connection. Pin the CLI to the version in `uv.lock`, so the schema matches the library. It is **not idempotent** (`CREATE TYPE/TABLE/INDEX`): if the migration runner can
-replay files, wrap it in `do $$ begin if to_regclass('public.pgqueuer') is null then ... end if; end $$;`. Also commit
+replay files, wrap it in `do $migration$ begin if to_regclass('public.pgqueuer') is null then ... end if; end $migration$;` (the install SQL itself uses `$$`, so the outer tag must differ). Also commit
 `pgq sql autovac` (idempotent `ALTER TABLE ... SET (autovacuum_...)`, the queue table is high-churn) and note the
 pgqueuer version in a comment.
 
@@ -73,4 +73,4 @@ async def test_job_runs(conn: psycopg.AsyncConnection) -> None:  # autocommit co
 ```
 
 Also connect as the app role and run `select 1 from pgqueuer` plus one `enqueue` to prove the grants.
-Quick check of a fresh install: `createdb scratch && pgq install && pgq upgrade --plan` says "already up to date".
+Quick check of a fresh install: `createdb scratch && pgq --pg-dsn postgresql:///scratch install && pgq --pg-dsn postgresql:///scratch upgrade --plan` says "already up to date".
