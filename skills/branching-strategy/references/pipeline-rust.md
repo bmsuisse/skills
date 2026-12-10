@@ -31,8 +31,9 @@ small jobs next to these.
   `sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml`.
 - Set `CARGO_INCREMENTAL=0` (incremental artifacts are useless on a fresh agent and poison the cache),
   `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_PROFILE_TEST_DEBUG=0` (much smaller artifacts and faster linking), and
-  `CARGO_BUILD_TIMINGS=1`, then publish `target/cargo-timings` as an artifact (`condition: succeededOrFailed()`), so a
-  slow build can be analysed afterwards without reproducing it.
+  `--timings` on the cargo build/test calls (Cargo has no env switch for it; a gate script can map a variable such as
+  `CARGO_BUILD_TIMINGS=1` to the flag, and nextest needs it passed through), then publish `target/cargo-timings` as an
+  artifact (`condition: succeededOrFailed()`), so a slow build can be analysed afterwards without reproducing it.
 
 ## The validation job template
 
@@ -115,7 +116,7 @@ jobs:
           CARGO_INCREMENTAL: "0"
           CARGO_PROFILE_DEV_DEBUG: "0"
           CARGO_PROFILE_TEST_DEBUG: "0"
-          CARGO_BUILD_TIMINGS: "1"
+          CARGO_BUILD_TIMINGS: "1"              # read by the project's gate script, which adds `--timings`
           SCCACHE_IDLE_TIMEOUT: "0"
 ```
 
@@ -173,7 +174,8 @@ Two caches per job with different lifetimes:
 | Cargo registry (`$CARGO_HOME/registry/cache`) | `cargo-registry-v1 \| OS \| Cargo.lock` | `... \| OS` |
 | sccache (`$SCCACHE_DIR`) | `sccache-vN-<scope> \| OS \| linker \| rust-toolchain.toml \| .cargo/config.toml \| Cargo.lock \| $(Build.SourceVersion)` | drop `SourceVersion`, then drop `Cargo.lock` |
 
-- The exact key ends in the commit, so every run saves a fresh cache; the restore keys fall back to the newest cache
+- The exact key ends in the commit, so every new commit saves a new cache (a rerun of the same commit hits the exact
+  key and saves nothing: caches are immutable per key); the restore keys fall back to the newest cache
   for the same lockfile, then the same toolchain. That fallback is what keeps a changed `Cargo.lock` from starting cold.
 - A bumped `vN` in the key is the reset button for a poisoned cache; say so in a comment next to it.
 - One partition per job (`<scope>`), sized (`SCCACHE_CACHE_SIZE`) for what that job compiles: a shared partition lets
@@ -199,8 +201,9 @@ Keep a switch parameter (`useRegistryCache`) that falls back to plain `az acr bu
 cold run is the worst case and the one that decides whether the pipeline can recover from a wiped cache. A manual run
 of the pipeline with caches off is the measurement (one real workspace: ~84 minutes for the API image alone).
 
-`az acr build` runs every Dockerfile stage including `prebuilt`: create `.native-bin/` (even empty) in the context first.
-Digest handling, unique tags and the release manifest are in `release-artifacts.md`.
+`az acr build` fails on a `COPY .native-bin/` that its build reaches when the directory is missing (the classic builder
+may build the `prebuilt` stage even if the final target does not need it): create `.native-bin/` (even empty) in the context first.
+Digest handling, unique tags and the release manifest are in `release-artifacts.md` (added by a separate PR).
 
 ## Checks before relying on it
 
