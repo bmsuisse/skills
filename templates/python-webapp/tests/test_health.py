@@ -7,6 +7,7 @@ async def test_db_connection() -> None:
         async with pool.connection() as conn:
             cur = await conn.execute("SELECT 1 AS ok")
             row = await cur.fetchone()
+        assert row is not None
         assert row[0] == 1
     finally:
         await pool.close()
