@@ -24,7 +24,8 @@ Deploy to test ──▶ Post-deploy gate ──▶ Deploy to production (depend
 
 ```yaml
 - stage: PostDeployGate
-  condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+  # test/nightly runs: after the test deploy. main pushes skip DeployTest, the gate then checks the live test environment.
+  condition: and(not(failed()), not(canceled()), ne(variables['Build.Reason'], 'PullRequest'))
   dependsOn: [DeployTest]
   jobs:
     - job: gate
@@ -48,8 +49,13 @@ Deploy to test ──▶ Post-deploy gate ──▶ Deploy to production (depend
             E2E_PASSWORD: $(E2ePassword)     # secret variable, see "Identities"
 
 - stage: DeployProd
+  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))   # production-bound runs only
   dependsOn: [PostDeployGate]
 ```
+
+`not(failed())` instead of `succeeded()` on the gate is deliberate (as for the deploy stage in `pipeline.md`): on a `main`
+push `DeployTest` is skipped, and a skipped dependency would skip the gate and with it the prod deploy. A `succeeded()`
+condition on `DeployProd` still requires the gate itself to have passed.
 
 Collecting every failure (no `set -e`, `|| rc=1`) is deliberate: one run lists everything that is wrong
 instead of one failure per ~10-minute cycle.
@@ -61,7 +67,7 @@ instead of one failure per ~10-minute cycle.
 | **Real identities** | Every route a *real* caller uses works for that caller. A corpus of read-only calls, one per route and per kind of caller, with a real token. | non-2xx; a missing role is reported as such, with the identity's object id |
 | **Route replay from prod logs** | Every route prod actually served on a 2xx in the last N days is mounted on test. No hand-written list to forget a route. | a 404 with an **empty** body (route not mounted; an app's own "not found" has a body), 405, 5xx, or 401 with a valid token |
 | **Config parity** | Prod and test apps carry the same env var **names**, and flags that need a build-time feature are not on without it. | an unexplained name on one side only; a truthy flag whose build feature is off |
-| **Anonymous paths** | `/health`, OAuth/OIDC metadata, protected endpoints answer 401, browser pages redirect to sign-in. | a 403 or 404 where a redirect or 401 is expected |
+| **Anonymous paths** | Each path has an expected status: `/health` and OAuth/OIDC metadata 200, protected endpoints 401, browser pages a redirect to sign-in. | any mismatch, including a 200/204 on a protected endpoint (auth bypass) and a 403/404 where a 401 or redirect is expected |
 
 Rules that keep the checks useful:
 
@@ -80,7 +86,7 @@ Sketch of the replay query (Azure App Service logs in Log Analytics; adapt it to
 
 ```kusto
 AppServiceHTTPLogs
-| where TimeGenerated > ago(30d) and _ResourceId contains '<prod app>' and _ResourceId !contains 'slots'
+| where TimeGenerated > ago(30d) and _ResourceId contains '<prod app>'     // name the production app or slot explicitly
 | summarize n=count(), ok=countif(ScStatus between (200 .. 299)) by CsMethod, CsUriStem
 | where ok > 0
 | project CsMethod, CsUriStem, ok
@@ -92,8 +98,9 @@ Nothing grants these automatically; write them down next to the gate (`docs/E2E_
 
 - **Service-to-service callers** (another app calling this API with an app token): use the pipeline's service
   principal, or better a **dedicated** `<app>-e2e` principal with its own federated service connection, assigned
-  exactly the roles the real callers hold. App roles are per app, not per environment, so the test gate reaches the
-  same data as prod: do not widen the deploy identity for it.
+  exactly the roles the real callers hold. App roles are defined on the target app, not per environment, so the same
+  assignment may reach prod data too (check the identity's actual permissions on the data behind the API before
+  granting it): do not widen the deploy identity for it.
 - **Delegated callers** (anything that runs on the user's token, e.g. on-behalf-of calls to a data platform): an app token
   does not exercise that path. It needs a **dedicated cloud-only test user** with the capabilities real users have, no
   MFA prompt, credentials in the variable group as secrets. The gate signs in non-interactively (password grant on a
