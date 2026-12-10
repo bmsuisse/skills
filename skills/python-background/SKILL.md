@@ -28,6 +28,9 @@ applies.
 A BackgroundTask runs in the web process after the response, with no retry and no record. Never put work there that
 someone would notice missing.
 
+With pgqueuer, prefer a **separate web app for the worker** (same image, worker command, even on the same App Service
+plan): it deploys, restarts, scales and fails independently of the web app, and heavy jobs cannot starve requests.
+
 ## pgqueuer
 
 [pgqueuer](https://github.com/janbjorge/pgqueuer) stores jobs in Postgres and wakes workers with `LISTEN/NOTIFY`: no

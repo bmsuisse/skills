@@ -37,14 +37,11 @@ grant execute on function public.fn_pgqueuer_changed() to app_role;
    nothing). It is computed from that catalog only: use it to review the migration, not as the migration.
 3. Apply the migration **before** deploying the new version, then restart workers.
 
-2.3 delta: column `pgqueuer.cancel_requested`; index `pgqueuer_ep_prio_id_idx` is now
-`(entrypoint, priority desc, execute_after, id)`; new indexes `pgqueuer_picked_heartbeat_idx` and
-`pgqueuer_statistics_created`. Rebuilding the `ep_prio_id` index holds a SHARE lock (blocks writes to `pgqueuer`)
-for the build: pick a quiet window on a big queue.
+An upgrade may rebuild an index (SHARE lock, blocks writes to `pgqueuer` during the build): pick a quiet window on a big queue.
 
 ## Worker deployment (Azure)
 
-- Own process: a second App Service slot/app or Container App from the same image with the worker command
+- Own process, ideally its own web app (same App Service plan is fine): same image, worker command
   (`pgq run backend.queue:factory`, an `@asynccontextmanager` yielding the `PgQueuer`, or your own `asyncio.run`), not a background process inside the web server.
 - Connect to Postgres directly (port 5432), not through PgBouncer, and use TLS (`PGSSLMODE=require`).
 - Several worker processes are fine (`FOR UPDATE SKIP LOCKED`). `concurrency_limit` on an entrypoint is per process.
