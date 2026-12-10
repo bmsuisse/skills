@@ -227,3 +227,11 @@ or you need to check `database/` against reality:
 pgdb fetch-missing database/ --url postgresql://... --write   # reverse-engineer missing DDL
 pgdb compare --url postgresql://... database/                 # report drift
 ```
+
+---
+
+## Background jobs
+
+If the app needs a queue or worker, use pgqueuer on the same Postgres: uncomment the
+`pgqueuer` line in `pyproject.toml` and see the `python-background` skill. Its tables belong in
+`database/` like any other schema, and the app role needs grants on them.

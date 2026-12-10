@@ -33,7 +33,7 @@ async def health() -> dict:
     async with pool.connection() as conn:
         cur = await conn.execute("SELECT 1 AS ok")
         row = await cur.fetchone()
-    return {"status": "ok", "db": row[0] == 1}
+    return {"status": "ok", "db": row is not None and row[0] == 1}
 
 
 # Mounted last so the routes above always match first -- serves `bun run

@@ -69,8 +69,8 @@
 | [nicegui](./skills/nicegui/) | Build Python web UIs with NiceGUI — covering layout, widgets, data binding, routing, and the AgGrid data grid. Use th… |
 | [playwright-python](./skills/playwright-python/) | Browser automation and visual verification with Playwright in Python. Use this whenever the user wants to drive a bro… |
 | [prek](./skills/prek/) | Set up code formatting and pre-commit hooks using prek (fast Rust-based alternative to pre-commit) with prek.toml con… |
-| [procrastinate](./skills/procrastinate/) | PostgreSQL-based async task queue for Python using Procrastinate. Use this skill whenever the user is working with Pr… |
 | [python-autotuner](./skills/python-autotuner/) | Python code optimizer and error fixer: analyzes a Python file or function, rewrites it for speed and quality one chan… |
+| [python-background](./skills/python-background/) | Background work in Python/FastAPI apps: when a BackgroundTask is enough and when to use a Postgres queue (pgqueuer).… |
 | [remove-ai-writing](./skills/remove-ai-writing/) | "Detect and surgically fix AI writing patterns in English, German, French, or Italian text. Use this skill whenever t… |
 | [rich-data-tables](./skills/rich-data-tables/) | Use whenever building a UI table, list view, or dashboard panel showing records with amounts, dates, or statuses (inv… |
 | [scientific-revision](./skills/scientific-revision/) | Use this skill whenever the user wants to verify, revise, or improve a scientific essay, academic paper, or any writt… |
