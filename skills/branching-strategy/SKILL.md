@@ -191,7 +191,8 @@ opened in the portal follows the same rule; `bdt` only covers PRs it creates.
    `fetchDepth: 0`), unit and E2E stages gated on its outputs (pytest with `--maxfail=3 --durations=20
    --durations-min=1.0`), compile-time variables only for environment and deploy, a nightly schedule on `dev` that
    runs everything and deploys to `test` when green, and deploy-only runs for pushes to `test`/`main`. Built
-   artifacts are deployed by digest (`references/release-artifacts.md`).
+   artifacts are deployed by digest (`references/release-artifacts.md`). A Rust
+   workspace uses the cached, parallel test jobs of `references/pipeline-rust.md` instead of pytest stages.   
 4. Policies (`references/azure-devops-policies.md`): build validation on `dev`, `test`, `main` pointing at that
    pipeline; reviewer minimums; no bypass. Plus approvers on the `Test` and `Production` environments the
    deploy job uses (documented there; set in the portal).
