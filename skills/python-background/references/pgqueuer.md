@@ -5,10 +5,10 @@ Verified with pgqueuer 2.3.1 and OneSales (OneSales PR 41401, Database PR 41402)
 ## Install migration
 
 ```bash
-uvx --python 3.14 --from pgqueuer --with asyncpg pgq sql install > database/NNNN_pgqueuer.sql
+uvx --python 3.14 --from pgqueuer==<locked version> --with asyncpg pgq sql install > database/NNNN_pgqueuer.sql
 ```
 
-Prints plain DDL, no DB connection. It is **not idempotent** (`CREATE TYPE/TABLE/INDEX`): if the migration runner can
+Prints plain DDL, no DB connection. Pin the CLI to the version in `uv.lock`, so the schema matches the library. It is **not idempotent** (`CREATE TYPE/TABLE/INDEX`): if the migration runner can
 replay files, wrap it in `do $$ begin if to_regclass('public.pgqueuer') is null then ... end if; end $$;`. Also commit
 `pgq sql autovac` (idempotent `ALTER TABLE ... SET (autovacuum_...)`, the queue table is high-churn) and note the
 pgqueuer version in a comment.
@@ -31,10 +31,10 @@ grant execute on function public.fn_pgqueuer_changed() to app_role;
 
 ## Upgrading
 
-1. On a scratch DB with the old schema: `pgq upgrade --plan` (new version installed) prints the exact DDL and applies
-   nothing.
-2. Commit it, or `pgq sql upgrade` (re-states everything behind `IF NOT EXISTS`, safe to replay), as a migration.
-   Add grants if a new table or sequence appears.
+1. Commit `pgq sql upgrade` (pinned CLI, new version) as a migration: it re-states everything behind `IF NOT EXISTS`,
+   so it is safe to replay and fits every environment. Add grants if a new table or sequence appears.
+2. To see what a given database actually needs, run `pgq upgrade --plan` against it (prints the DDL, applies
+   nothing). It is computed from that catalog only: use it to review the migration, not as the migration.
 3. Apply the migration **before** deploying the new version, then restart workers.
 
 2.3 delta: column `pgqueuer.cancel_requested`; index `pgqueuer_ep_prio_id_idx` is now
