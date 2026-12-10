@@ -3,8 +3,7 @@ name: python-background
 plugin: coding
 description: >
   Background work in Python/FastAPI apps: when a BackgroundTask is enough and when to use a Postgres queue
-  (pgqueuer). Use for "background job", "queue", "worker", "periodic/cron task", "retry", "pgqueuer",
-  "procrastinate".
+  (pgqueuer). Use for "background job", "queue", "worker", "periodic/cron task", "retry", "pgqueuer".
 ---
 
 # Python background work
@@ -77,11 +76,3 @@ await Queries.from_psycopg_connection(conn).enqueue("send_email", json.dumps({"t
   wakes it and it only polls. Enqueueing through a pooler is fine.
 - The library never creates its schema at runtime: ship it as a migration and grant the app/worker roles, see
   [`references/pgqueuer.md`](references/pgqueuer.md) (install, grants, upgrades, deployment, tests).
-
-## Legacy: procrastinate
-
-Existing apps on [Procrastinate](https://procrastinate.readthedocs.io) (`@app.task`, `defer_async`,
-`procrastinate worker`, tables `procrastinate_*`) keep working; do not start new apps on it. Migrate to pgqueuer when
-touching the queue anyway. OneSales did (`backend/tasks/queue.py`): additive schema migration first (old tables
-untouched), `todo` jobs moved once, periodic jobs re-registered not moved, old tables dropped weeks later.
-Procrastinate's schema SQL: `procrastinate schema --print-schema`.

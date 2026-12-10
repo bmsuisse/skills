@@ -1,6 +1,6 @@
 # pgqueuer: schema, grants, upgrades, deployment, tests
 
-Verified with pgqueuer 2.3.1 and OneSales (OneSales PR 41401, Database PR 41402).
+Verified with pgqueuer 2.3.1.
 
 ## Install migration
 
