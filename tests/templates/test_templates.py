@@ -103,6 +103,13 @@ def test_project_name_is_used(rendered: Path) -> None:
     assert table["name"] == "demo-project"
 
 
+def test_python_webapp_offers_pgqueuer_commented_out(template_repo: Path, tmp_path: Path) -> None:
+    out = render(template_repo, tmp_path / "demo-project", "python-webapp")
+    text = (out / "pyproject.toml").read_text(encoding="utf-8")
+    assert '# "pgqueuer>=2.3.1,<3",' in text
+    assert not any(d.startswith("pgqueuer") for d in _manifest(out)["project"]["dependencies"])
+
+
 @pytest.fixture(scope="session", params=PYTHON_TEMPLATES)
 def rendered_python(
     request: pytest.FixtureRequest, template_repo: Path, tmp_path_factory: pytest.TempPathFactory
