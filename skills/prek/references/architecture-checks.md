@@ -10,7 +10,8 @@ one-off cleanup.
 
 ## Shape of the script
 
-One stdlib-only file, `scripts/check_architecture.py`, that prints every problem and exits non-zero:
+One stdlib-only file, `scripts/check_architecture.py`, that prints every problem and exits non-zero (skeleton: imports
+`argparse`/`re`, a `Tree` reader and the `check_*` functions are yours to write):
 
 ```python
 GATEWAY = "services/gateway"
@@ -46,7 +47,7 @@ Rules that keep it useful and honest:
 - **Tests are exempt.** Recognise them in one function (folder and file-name convention, plus inline test blocks if the
   language has them), so the rule applies to shipped code only.
 - **`--head <rev>`** reads files through `git show <rev>:path`, so CI can check the merge result or the base revision
-  without a checkout, and a fix can be proven against both sides.
+  without checking it out (the revision must be in the object database: `fetchDepth: 0` or a fetch), and a fix can be proven against both sides.
 - **Few checks, each one a decision.** Dependency allowlists per package, "module X holds no client for Y", "this
   listing equals that listing in three places (code, JSON contract, test table)". If a check needs a paragraph to explain,
   it is a lint rule for another tool.
@@ -71,7 +72,7 @@ hooks = [
 ```
 
 CI runs it unconditionally, as a cheap early step (no build, no dependencies), for example in the Plan stage of the
-pipeline (`branching-strategy`, `references/pipeline.md`):
+pipeline (`skills/branching-strategy/references/pipeline.md`, "Plan stage"):
 
 ```yaml
 - bash: python3 scripts/check_architecture.py
