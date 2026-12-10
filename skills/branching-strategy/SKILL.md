@@ -73,6 +73,11 @@ against the rules below before changing anything.
    acceptance-test environment with separate data, `stage` is production with another UI version. Same build policy;
    any PR may target them, no base check: from `dev`, `test`, `main` or each other it is a promotion (no tests),
    `cherry/*` runs the full suite, anything else is tested by its labels. Neither goes into `test`.
+9. **Production waits for a post-deploy gate on the real `test` environment** (optional to start, add it before
+   trusting a green `test` deploy). Mocked tests with fake identities pass while a missing role, an unmounted route or
+   a config difference between `test` and prod still breaks prod. A stage after the `test` deploy calls the deployed
+   environment with real identities, replays prod's routes and compares config; the prod deploy depends on it:
+   `references/post-deploy-gate.md`.
 
 ### What runs where
 
@@ -84,6 +89,7 @@ against the rules below before changing anything.
 | promotions (`dev` -> `test` -> `main`, `main` -> `dev`, into `uat` / `stage`, `uat` / `stage` -> `main`) | all | skipped | yes |
 | push to `test` / `main` (after merge) | build | skipped | deploys to its environment |
 | nightly on `dev`, or any manual run (also on `test` / `main`) | all | **all areas** | nightly: then deploys `dev` to `test` env |
+| after each deploy to `test` (rule 9) | - | post-deploy gate on the deployed environment | prod deploy depends on it |
 
 A PR from a feature branch into `test` is a mistake, not a variant: it would put untested code on `test`.
 `bdt ci plan` fails the build for it, same as for `main` (rule 7).
@@ -196,9 +202,11 @@ opened in the portal follows the same rule; `bdt` only covers PRs it creates.
    deploy job uses (documented there; set in the portal).
 5. Task-runner recipes `pr-dev` / `pr-test` / `pr-main` (promotions default to `test-none`), and a recipe listing
    the available area labels. Squash/delete-source need no flags (see "Merge strategy with `bdt`").
-6. Write the model into the repo's `AGENTS.md`/`CLAUDE.md` in a few lines (base branch, labels, fixes-only
+6. Once a `test` environment exists: the post-deploy gate between the `test` deploy and the prod deploy
+   (`references/post-deploy-gate.md`).
+7. Write the model into the repo's `AGENTS.md`/`CLAUDE.md` in a few lines (base branch, labels, fixes-only
    `main`) — agents and new colleagues read that, not this skill.
-7. Verify with a dry run per case (`uv run bdt ci plan --pr-source feat/x --pr-target dev --label test-orders`): a
+8. Verify with a dry run per case (`uv run bdt ci plan --pr-source feat/x --pr-target dev --label test-orders`): a
    labeled feature PR into `dev` runs only its areas, an unlabeled one gets them inferred, a `dev` -> `test` PR skips
    tests but runs the build, a feature PR into `main` is rejected; a manual run on `dev` behaves like the nightly
    (everything, then deploy to `test` after approval).
