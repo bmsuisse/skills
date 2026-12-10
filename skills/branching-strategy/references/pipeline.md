@@ -155,5 +155,8 @@ in the environment, not in this YAML).
 `not(failed())` instead of `succeeded()` is deliberate: `succeeded()` is false when a dependency was
 skipped, and test stages are skipped on `test`/`main` pushes.
 
+A deploy of container images (or any built artifact) takes the artifact **by digest from the build stages**, never by tag
+or by rebuilding: unique tags, digest in a second task, pinned inputs and a manifest are in `release-artifacts.md`.
+
 Approvals on `Test` and `Production` are set up once in the environment settings — see "Environment
 approvals" in `azure-devops-policies.md`. They gate the deploy job only; they don't change anything above.
