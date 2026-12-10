@@ -455,6 +455,12 @@ Azure DevOps / GitHub Actions step: [references/secret-detection.md](references/
 5. If the project has a pipeline that validates PRs, add the "Secret detection (prek)" step from the reference (PR builds
    scan changed files, nightly/manual builds everything). Do not invent a pipeline when there is none: tell the user.
 
+## Step 6b: Architecture rules (only when asked or when a boundary keeps being broken)
+
+A rule such as "this module holds no backend client" can be a repo script wired as a local hook and as an early CI
+step, so it fails at commit time and in the pipeline. Pattern, script shape and the hook entry:
+[references/architecture-checks.md](references/architecture-checks.md). Don't add one by default.
+
 ---
 
 ## Step 7: Install the git hook
