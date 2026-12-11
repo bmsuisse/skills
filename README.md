@@ -100,7 +100,7 @@ Add to `~/.claude/settings.json` to install all plugins:
     "coding@bmsuisse-skills": true,
     "onetrade@bmsuisse-skills": true,
     "databricks@bmsuisse-skills": true,
-    "fabricks-data@bmsuisse-skills": true,
+    "sql@bmsuisse-skills": true,
     "writing@bmsuisse-skills": true,
     "ui@bmsuisse-skills": true,
     "caveman@bmsuisse-skills": true,
@@ -112,13 +112,13 @@ Add to `~/.claude/settings.json` to install all plugins:
 
 | Plugin                             | Contents                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------- |
-| `coding@bmsuisse-skills`           | Python, FastAPI, SQL/DuckDB, testing, scaffolding, and general coding skills |
+| `coding@bmsuisse-skills`           | Python, FastAPI, testing, scaffolding, and general coding skills          |
 | `ui@bmsuisse-skills`               | Frontend: bmsui/datagrid, BMS design, TanStack, TypeScript, data tables, design/QA review |
 | `onetrade@bmsuisse-skills`         | C-AL / Classic NAV codeunit analysis                                      |
-| `databricks@bmsuisse-skills`       | Databricks CLI + Spark Connect local execution                            |
-| `fabricks-data@bmsuisse-skills`    | Fabricks / Databricks data skills                                         |
+| `databricks@bmsuisse-skills`       | Databricks CLI, Spark Connect, Fabricks (framework skills as dependency)  |
+| `sql@bmsuisse-skills`              | SQL style + tuning, dimensional modeling, DuckDB, pgdevkit (dependency)   |
 | `writing@bmsuisse-skills`          | Scientific and academic writing revision                                  |
-| `bms@bmsuisse-skills`              | BMsuisse master skill (`/bms`, `/bms sql`, `/bms python`, `/bms data`)     |
+| `bms@bmsuisse-skills`              | `/bms` router; installs `coding`, `ui`, `sql`, `databricks` as dependencies |
 | `caveman@bmsuisse-skills`          | Ultra-compressed caveman communication mode (~75% token reduction)        |
 | `azure-deploy@bmsuisse-skills`     | Azure deployments via azd/terraform/az with validation and RBAC checks    |
 | `azure-diagnostics@bmsuisse-skills`| Azure production diagnostics via AppLens, Monitor, and resource health    |
@@ -134,7 +134,7 @@ Then run these commands in Claude Code to apply the configuration:
 /plugin install ui@bmsuisse-skills
 /plugin install onetrade@bmsuisse-skills
 /plugin install databricks@bmsuisse-skills
-/plugin install fabricks-data@bmsuisse-skills
+/plugin install sql@bmsuisse-skills
 /plugin install writing@bmsuisse-skills
 /plugin install bms@bmsuisse-skills
 /plugin install caveman@bmsuisse-skills
@@ -193,13 +193,13 @@ Each plugin bundles a curated set of skills:
 
 | Plugin             | Skills included                                                                                                                                                                              | Use case                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `coding`           | autoresearch, coding-guidelines-python, deslop, fastapi-guideline, init-app-stack, sql-optimization, testing-strategy, … (see marketplace.json) | General dev work |
+| `coding`           | autoresearch, coding-guidelines-python, deslop, fastapi-guideline, init-app-stack, testing-strategy, … (see marketplace.json) | General dev work |
 | `ui`               | bmsui, bms-frontend-design, tanstack-best-practices, coding-guidelines-typescript, rich-data-tables, inter-without-ai-slop, design-review, bms-ui-review | Frontend work |
 | `onetrade`         | codeunit-analyzer                                                                                                                                                                            | Classic NAV / C-AL analysis       |
-| `databricks`       | databricks-cli, spark-connect                                                                                                                                                                | Databricks & Spark                |
-| `fabricks-data`    | fabricks-glossary, fabricks-sql-analyzer                                                                                                                                                     | Fabricks data platform            |
+| `databricks`       | databricks-cli, spark-connect, databricks-sql-autotuner, fabricks-glossary, fabricks-sql-analyzer, fabricks-devops-issues(-resolver); depends on `fabricks` (fabricks-framework/fabricks) | Databricks & Fabricks |
+| `sql`              | coding-guidelines-sql, sql-optimization, data-modeling-dimensional, duckdb; depends on `pgdevkit` (bmsuisse/pgdevkit) | SQL & databases |
 | `writing`          | remove-ai-writing, scientific-revision                                                                                                                                                       | Writing & docs                    |
-| `bms`              | bms (master), coding-guidelines-sql, coding-guidelines-python, coding-guidelines-typescript, sql-optimization, data-modeling-dimensional, fabricks-glossary                                  | All BMSuisse standards via `/bms` |
+| `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks` | All BMSuisse standards via `/bms` |
 | `caveman`          | caveman, caveman-review, caveman-commit, caveman-help *(from JuliusBrussee/caveman)*                                                                                                         | Token-efficient communication     |
 | `azure-deploy`     | azure-deploy *(from microsoft/azure-skills)*                                                                                                                                                 | Azure deployments                 |
 | `azure-diagnostics`| azure-diagnostics *(from microsoft/azure-skills)*                                                                                                                                           | Azure production diagnostics      |
@@ -208,7 +208,7 @@ Each plugin bundles a curated set of skills:
 
 ### Codex CLI Plugin
 
-Codex installs the same plugins from `.agents/plugins/marketplace.json`:
+Codex installs the same plugins from `.agents/plugins/marketplace.json`. Plugin `dependencies` (`bms`, `sql`, `databricks`) are Claude Code only: in Codex install `sql` + `pgdevkit`, `databricks` + `fabricks` and the plugins behind `bms` explicitly:
 
 ```bash
 codex plugin marketplace add bmsuisse/skills

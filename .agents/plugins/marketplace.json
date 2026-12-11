@@ -3,7 +3,7 @@
   "plugins": [
     {
       "name": "coding",
-      "description": "Programming skills: Python, FastAPI, SQL/DuckDB, testing, scaffolding, and general coding guidelines",
+      "description": "Programming skills: Python, FastAPI, testing, scaffolding, and general coding guidelines",
       "source": "./",
       "skills": [
         "./skills/coding-guidelines-typescript",
@@ -15,11 +15,8 @@
         "./skills/deslop",
         "./skills/fastapi-guideline",
         "./skills/init-app-stack",
-        "./skills/sql-optimization",
         "./skills/fastapi-azure-auth",
         "./skills/bmsapp-native",
-        "./skills/duckdb",
-        "./skills/ducklake",
         "./skills/playwright-python",
         "./skills/pdf-typst",
         "./skills/testing-strategy",
@@ -49,6 +46,33 @@
             }
           ]
         }
+      }
+    },
+    {
+      "name": "sql",
+      "description": "SQL and databases: SQL style, query tuning, dimensional modeling, DuckDB, Postgres via pgdevkit",
+      "source": "./",
+      "skills": [
+        "./skills/coding-guidelines-sql",
+        "./skills/sql-optimization",
+        "./skills/data-modeling-dimensional",
+        "./skills/duckdb"
+      ]
+    },
+    {
+      "name": "pgdevkit",
+      "description": "Postgres in Python projects: local test DB, psycopg helpers, database/ schema-as-code (skills from bmsuisse/pgdevkit)",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/bmsuisse/pgdevkit.git"
+      }
+    },
+    {
+      "name": "fabricks",
+      "description": "Fabricks framework skills (from fabricks-framework/fabricks)",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/fabricks-framework/fabricks.git"
       }
     },
     {
@@ -88,19 +112,12 @@
     },
     {
       "name": "databricks",
-      "description": "Databricks skills: CLI operations, Spark Connect local execution, and cluster management",
+      "description": "Databricks and Fabricks: CLI, Spark Connect, SQL tuning, Fabricks glossary/SQL analysis/DevOps issues, framework skills",
       "source": "./",
       "skills": [
         "./skills/databricks-cli",
         "./skills/spark-connect",
-        "./skills/databricks-sql-autotuner"
-      ]
-    },
-    {
-      "name": "fabricks-data",
-      "description": "Fabricks data skills: SQL analysis, domain glossary, and DevOps issue triage/resolution",
-      "source": "./",
-      "skills": [
+        "./skills/databricks-sql-autotuner",
         "./skills/fabricks-glossary",
         "./skills/fabricks-sql-analyzer",
         "./skills/fabricks-devops-issues",
@@ -221,13 +238,7 @@
       "description": "BMsuisse master skill — /bms activates all core coding guidelines at once. Sub-commands: /bms sql, /bms python, /bms data. Always enables caveman communication style.",
       "source": "./",
       "skills": [
-        "./skills/bms",
-        "./skills/coding-guidelines-sql",
-        "./skills/coding-guidelines-python",
-        "./skills/coding-guidelines-typescript",
-        "./skills/sql-optimization",
-        "./skills/data-modeling-dimensional",
-        "./skills/fabricks-glossary"
+        "./skills/bms"
       ]
     }
   ]

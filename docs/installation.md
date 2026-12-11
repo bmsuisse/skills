@@ -55,11 +55,12 @@ Skills are now active. Type `/` to see available slash commands.
 
 | Plugin | Skills | Use for |
 |---|---|---|
-| `coding` | Python, TypeScript, FastAPI, Azure auth, SQL/DuckDB, autoresearch, init-app-stack | General dev work |
-| `databricks` | databricks-cli, spark-connect | Databricks & Spark |
+| `coding` | Python, TypeScript, FastAPI, Azure auth, autoresearch, init-app-stack | General dev work |
+| `databricks` | databricks-cli, spark-connect, Fabricks skills | Databricks & Fabricks |
+| `sql` | SQL guidelines/tuning, dimensional modeling, DuckDB, pgdevkit | SQL & databases |
 | `ui` | bmsui, bms-frontend-design, tanstack-best-practices, TypeScript guidelines, rich-data-tables, design-review | Frontend work |
 | `writing` | remove-ai-writing, scientific-revision | Writing & docs |
-| `bms` | Master skill + all core standards | All standards via `/bms` |
+| `bms` | `/bms` router (depends on coding, ui, sql, databricks) | All standards via `/bms` |
 | `caveman` | caveman, caveman-review, caveman-commit | Token-efficient comms |
 | `azure-deploy` | azure-deploy | Azure deployments |
 | `bdt-status` | (a Claude Code *mod*, no skills; needs Claude Code ≥ 2.1.287 and `bdt` ≥ 0.30.0, ≥ 0.46.0 to list several PRs) shows one row per open PR of the branch, e.g. `PR #69 feat: mod ✗ failing · closes #68` (title cut at 50 characters), above the prompt, from `bdt pr info --json --all` | Seeing the PRs, their issues and the build state without leaving the session |
