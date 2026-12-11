@@ -16,6 +16,7 @@ The async API is the default. Use sync only when calling from a script that can'
 ## When NOT to use this
 
 - The page is plain HTML with no JS — `httpx` or `requests` + `selectolax`/`beautifulsoup4` is faster and lighter.
+- You want a PDF: use Typst (`pdf-typst` skill), never `page.pdf()`.
 - You need a headless API client — Playwright is for *browsers*. Use `httpx` for raw HTTP.
 - The reference skill `microsoft/playwright-cli` is a stateful Node CLI; this skill is the Python alternative. Don't conflate them.
 
