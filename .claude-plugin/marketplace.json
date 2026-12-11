@@ -52,6 +52,7 @@
         "./skills/duckdb",
         "./skills/ducklake",
         "./skills/playwright-python",
+        "./skills/pdf-typst",
         "./skills/testing-strategy",
         "./skills/consolidate-tests",
         "./skills/prek",
@@ -59,7 +60,20 @@
         "./skills/aiochannel-python",
         "./skills/python-autotuner",
         "./skills/clockify"
-      ]
+      ],
+      "hooks": {
+        "PreToolUse": [
+          {
+            "matcher": "Bash|Edit|Write|MultiEdit",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/hint-banned-deps.py\""
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "name": "clean-code",

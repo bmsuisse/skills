@@ -39,6 +39,14 @@ In Rust the same goes for `#[cfg(test)]` modules next to the code: scratch, unle
 "Not everything requires tests"). The committed tests are the integration tests in `tests/` (they only see the public API, which
 is what the HTTP tier needs), and a library crate's public contract is tested the same way.
 
+## Real browser or nothing: no fake DOMs
+
+UI tests run in real Chromium through Playwright. **Do not use `happy-dom`, `jsdom`, `linkedom`,
+`jest-environment-jsdom` or similar** (vitest `environment: "happy-dom"`, component tests that render into a fake
+document): they have no layout, no real events, no CSS and no network stack, so they stay green while the page is
+broken. If a piece of logic is worth testing without a browser, extract it as a pure function and test that, or
+cover it through the e2e flow. A `PreToolUse` hook of the `coding` plugin hints when such a package is added.
+
 ## Keep files small
 
 One file per endpoint or per UI flow, not one giant `test_api.py` /
