@@ -21,10 +21,9 @@ import re
 import shlex
 import sys
 from dataclasses import dataclass
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 WRAPPERS = {"nohup", "setsid", "time", "command", "exec", "env", "sudo", "timeout", "xargs", "builtin"}
 KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "}"}
 SHELL_PUNCT = set(";&|()\n")
@@ -77,24 +76,13 @@ RULES = [
 ]
 
 
-def strip_heredocs(command: str) -> str:
-    """Drop heredoc bodies so their lines are not parsed as shell commands."""
-    out: list[str] = []
-    pending: list[tuple[str, bool]] = []
-    for line in command.split("\n"):
-        if pending:
-            delim, dash = pending[0]
-            if (line.strip() if dash else line) == delim:
-                pending.pop(0)
-            continue
-        out.append(line)
-        pending = [(m.group(2), "<<-" in m.group(0)) for m in HEREDOC.finditer(line)]
-    return "\n".join(out)
-
-
 def split_simple_commands(command: str) -> list[list[str]]:
-    """Split a command line into simple commands, respecting quotes and line continuations."""
-    command = strip_heredocs(command.replace("\\\n", ""))
+    """Split a command line into simple commands, respecting quotes and line continuations.
+
+    Heredoc bodies are not stripped: parsing them without a real shell is error-prone, and for a hint a stray
+    match in a heredoc is cheaper than a missed install.
+    """
+    command = command.replace("\\\n", "")
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -143,9 +131,9 @@ def installed_specs(tokens: list[str]) -> list[str]:
         return []
     prog = PurePosixPath(tokens[0]).name
     args = tokens[1:]
-    if prog.startswith("python") and args[:2] == ["-m", "pip"]:
+    if re.fullmatch(r"python[\d.]*", prog) and args[:2] == ["-m", "pip"]:
         prog, args = "pip", args[2:]
-    if prog.startswith("pip"):
+    if re.fullmatch(r"pip[\d.]*", prog):
         return args[1:] if args[:1] == ["install"] else []
     if prog == "uv":
         if args[:1] == ["add"]:
@@ -179,6 +167,10 @@ def hints_for_command(command: str) -> list[str]:
     return hints
 
 
+def _pkg_pattern(pkg: str) -> str:
+    return rf"(?<![\w@/.-]){re.escape(pkg)}(?![\w.-])"
+
+
 def hints_for_edit(tool_input: dict) -> list[str]:
     path = str(tool_input.get("file_path", ""))
     name = PurePosixPath(path.replace("\\", "/")).name
@@ -187,10 +179,16 @@ def hints_for_edit(tool_input: dict) -> list[str]:
     texts = [str(tool_input.get("content", "")), str(tool_input.get("new_string", ""))]
     texts += [str(e.get("new_string", "")) for e in tool_input.get("edits") or [] if isinstance(e, dict)]
     text = "\n".join(texts).lower()
+    try:
+        existing = Path(path).read_text(encoding="utf-8", errors="replace").lower()
+    except OSError:
+        existing = ""
     hints: list[str] = []
     for rule in RULES:
         for pkg in rule.names:
-            if re.search(rf"(?<![\w@/.-]){re.escape(pkg)}(?![\w.-])", text) and rule.hint not in hints:
+            if re.search(_pkg_pattern(pkg), existing):
+                continue  # already a dependency: not what this edit adds
+            if re.search(_pkg_pattern(pkg), text) and rule.hint not in hints:
                 hints.append(rule.hint)
     return hints
 

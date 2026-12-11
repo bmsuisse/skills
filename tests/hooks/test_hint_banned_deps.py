@@ -65,6 +65,10 @@ def test_hints_on_fake_dom_packages(command: str) -> None:
     assert hint is not None and "Playwright" in hint
 
 
+def test_install_after_quoted_heredoc_marker_is_seen() -> None:
+    assert bash("echo '<<EOF'\nbun add jsdom\nEOF") is not None
+
+
 def test_both_rules_in_one_command() -> None:
     hint = bash("bun add puppeteer happy-dom")
     assert hint is not None and "Typst" in hint and "Playwright" in hint
@@ -87,6 +91,8 @@ def test_both_rules_in_one_command() -> None:
         "uv remove pyppeteer",
         "uv run pytest",
         "bunx playwright test",
+        "pipx install jsdom",
+        "pipx install pyppeteer",
     ],
 )
 def test_no_hint_otherwise(command: str) -> None:
@@ -118,6 +124,14 @@ def test_hints_on_manifest_edits(path: str, tool_input: dict) -> None:
 )
 def test_no_hint_on_other_edits(path: str, tool_input: dict) -> None:
     assert run_hook("Edit", {"file_path": f"/repo/{path}", **tool_input}) is None
+
+
+def test_write_of_manifest_that_already_has_the_package_is_quiet(tmp_path: Path) -> None:
+    manifest = tmp_path / "package.json"
+    manifest.write_text('{"devDependencies": {"jsdom": "1", "vite": "5"}}')
+    updated = '{"devDependencies": {"jsdom": "1", "vite": "6"}}'
+    assert run_hook("Write", {"file_path": str(manifest), "content": updated}) is None
+    assert run_hook("Write", {"file_path": str(manifest), "content": updated.replace("vite", "happy-dom")}) is not None
 
 
 def test_ignores_garbage_input() -> None:

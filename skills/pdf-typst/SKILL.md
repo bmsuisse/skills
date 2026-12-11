@@ -1,7 +1,7 @@
 ---
 name: pdf-typst
 plugin: coding
-description: Generate PDFs (invoices, reports, letters, labels) from data with Typst, never with headless Chromium. Use whenever a task says "PDF", "export", "print view" or "report".
+description: Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst, never with headless Chromium or page.pdf().
 ---
 
 # PDFs with Typst
