@@ -63,6 +63,7 @@
 | [issue-triage](./skills/issue-triage/) | Triage business users' Azure DevOps work items: research, then mark ready for an agent or ask business/technical ques… |
 | [kull-generic-backend](./skills/kull-generic-backend/) | Kull.GenericBackend — an ASP.NET Core middleware (Kull-AG/kull-generic-backend, NuGet package Kull.GenericBackend) th… |
 | [maintenance](./skills/maintenance/) | Periodic upkeep of BMS uv/bun/Gradle/Cargo/NuGet repos, one mode per run: dead-code, bump, lint, audit, prod, nightly… |
+| [mockup-to-spec](./skills/mockup-to-spec/) | Turn a UI mock-up (clickable HTML, screenshots) plus requirement decks into a spec and screenshot-backed PRs for an e… |
 | [pdf-typst](./skills/pdf-typst/) | Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst on the server, never with headl… |
 | [playwright-python](./skills/playwright-python/) | Browser automation and visual verification with Playwright in Python. Use this whenever the user wants to drive a bro… |
 | [prek](./skills/prek/) | Set up code formatting and pre-commit hooks using prek (fast Rust-based alternative to pre-commit) with prek.toml con… |
