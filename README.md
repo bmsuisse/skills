@@ -66,7 +66,7 @@
 | [kendo-ui-vue](./skills/kendo-ui-vue/) | Use this skill whenever the user is working with Kendo UI for Vue — including the Data Grid, DropDownList, ComboBox,… |
 | [kull-generic-backend](./skills/kull-generic-backend/) | Kull.GenericBackend — an ASP.NET Core middleware (Kull-AG/kull-generic-backend, NuGet package Kull.GenericBackend) th… |
 | [maintenance](./skills/maintenance/) | Periodic upkeep of BMS uv/bun/Gradle/Cargo/NuGet repos, one mode per run: dead-code, bump, lint, audit, prod, nightly… |
-| [pdf-typst](./skills/pdf-typst/) | Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst, never with headless Chromium o… |
+| [pdf-typst](./skills/pdf-typst/) | Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst on the server, never with headl… |
 | [playwright-python](./skills/playwright-python/) | Browser automation and visual verification with Playwright in Python. Use this whenever the user wants to drive a bro… |
 | [prek](./skills/prek/) | Set up code formatting and pre-commit hooks using prek (fast Rust-based alternative to pre-commit) with prek.toml con… |
 | [python-autotuner](./skills/python-autotuner/) | Python code optimizer and error fixer: analyzes a Python file or function, rewrites it for speed and quality one chan… |

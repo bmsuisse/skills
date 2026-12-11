@@ -53,9 +53,9 @@ RULES = [
                 "pdfkit-html",
             }
         ),
-        "Do not render PDFs through a browser (puppeteer, page.pdf(), headless Chromium). Use Typst: a template "
-        "plus `typst.compile(...)` (Python: `uv add typst`), see the pdf-typst skill. Chromium stays a test tool "
-        "(Playwright e2e), not a renderer.",
+        "Do not render PDFs on the server through a browser (puppeteer, page.pdf(), headless Chromium). Use Typst: "
+        "a template plus `typst.compile(...)` (Python: `uv add typst`), see the pdf-typst skill. Chromium stays a "
+        "test tool (Playwright e2e), not a renderer. A window.print() button in the user's own browser is fine.",
     ),
     Rule(
         frozenset(

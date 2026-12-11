@@ -1,16 +1,21 @@
 ---
 name: pdf-typst
 plugin: coding
-description: Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst, never with headless Chromium or page.pdf().
+description: Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst on the server, never with headless Chromium or page.pdf(). A window.print() button in the browser is fine.
 ---
 
 # PDFs with Typst
 
-Render PDFs with **Typst** (a template plus data), not by printing HTML in a browser.
+Render PDFs on the **server** with **Typst** (a template plus data), not with a browser.
 
-Not allowed: `puppeteer`, `pyppeteer`, `playwright` `page.pdf()`, `wkhtmltopdf`, `html-pdf`, "render the page
-and print it". They ship a 200 MB browser, break on fonts and page breaks, and need a browser in every deployment.
-Chromium is for e2e tests only. A `PreToolUse` hook of the `coding` plugin hints when such a package is added.
+Not allowed server-side: `puppeteer`, `pyppeteer`, `playwright` `page.pdf()`, `wkhtmltopdf`, `html-pdf`, "render the
+page in headless Chromium and print it". They ship a 200 MB browser, break on fonts and page breaks, and need a browser
+in every deployment. Chromium is for e2e tests only. A `PreToolUse` hook of the `coding` plugin hints when such a
+package is added.
+
+Allowed: a print button that calls **`window.print()`** in the user's own browser (with a print stylesheet). That is
+the user printing what they see, not the server producing a document, so no extra dependency is involved. Use Typst as
+soon as the PDF must be generated, stored, mailed, archived or look the same for everybody.
 
 ## Python
 
