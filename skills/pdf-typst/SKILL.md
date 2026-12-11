@@ -49,5 +49,5 @@ Use the `typst` CLI (`typst compile in.typ out.pdf --input data=...`, `--font-pa
 
 ## Not this skill
 
-The input is an existing Word/Excel/PowerPoint file: convert it with the `docx`/`pdf` skills or office2pdf, do not
-rebuild it in Typst.
+The input is an existing Word/Excel/PowerPoint file: convert it with an Office-to-PDF converter (e.g. office2pdf),
+do not rebuild it in Typst.

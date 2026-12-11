@@ -16,12 +16,15 @@ shows the user a prompt with the numbers before anything is installed.
 
 Python trees are resolved with `uv pip compile` (metadata only), npm trees are walked through the registry with
 every range read as "latest", so the npm numbers are an estimate. Packages already declared in the nearest
-pyproject.toml / package.json and our internal packages are skipped. Anything that goes wrong (offline, timeout,
-unknown package) is silent: the hook never blocks on its own failure. Same watched commands and manifests as
+pyproject.toml / package.json and our internal packages are skipped. Only public registries are asked: Python trees
+resolve on pypi.org ignoring any configured index, and npm scopes mapped to a registry in .npmrc / bunfig.toml are
+skipped, so private packages are not looked up. Anything that goes wrong (offline, timeout, unknown package) is
+silent: the hook never blocks on its own failure. Same watched commands and manifests as
 hint-banned-deps.py.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -37,7 +40,9 @@ from install_cmd import Install, installs, normalise
 
 MAX_PACKAGES = 30
 MAX_MB = 150
-DEADLINE_S = 20
+DEADLINE_S = (
+    18  # whole hook budget; the plugin gives the hook 30 s, one slow request can still overrun it by HTTP_TIMEOUT_S
+)
 HTTP_TIMEOUT_S = 8
 MB = 1024 * 1024
 
@@ -98,17 +103,30 @@ def static_reason(install: Install) -> str | None:
 # --- PyPI -------------------------------------------------------------------------------------------------------
 
 
-def pypi_resolve(spec: str) -> list[tuple[str, str]] | None:
-    """Pinned (name, version) pairs `uv pip compile` resolves for one requirement, or None if it can't."""
+def public_index_env() -> dict[str, str]:
+    """Our environment minus every uv/pip index setting: names are only ever looked up on public PyPI."""
+    return {k: v for k, v in os.environ.items() if not re.match(r"(UV|PIP)_.*(INDEX|FIND_LINKS)", k)}
+
+
+def pypi_resolve(spec: str, timeout: float) -> list[tuple[str, str]] | None:
+    """Pinned (name, version) pairs `uv pip compile` resolves on public PyPI, or None if it can't.
+
+    Config files and index env vars are ignored, so a package that lives on a private index simply fails to resolve
+    (silent) instead of its name being sent to pypi.org.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         try:
             result = subprocess.run(
-                ["uv", "pip", "compile", "-", "-q", "--no-header", "--no-annotate", "--no-build"],
+                [
+                    *("uv", "pip", "compile", "-", "-q", "--no-header", "--no-annotate", "--no-build", "--no-config"),
+                    *("--default-index", "https://pypi.org/simple"),
+                ],
                 input=spec + "\n",
                 capture_output=True,
                 text=True,
-                timeout=DEADLINE_S,
+                timeout=max(timeout, 1),
                 cwd=tmp,
+                env=public_index_env(),
             )
         except (OSError, subprocess.SubprocessError):
             return None
@@ -126,13 +144,17 @@ def pypi_artifact_size(name: str, version: str) -> int:
     return max(wheels or [f.get("size") or 0 for f in files] or [0])
 
 
-def pypi_tree(install: Install) -> list[tuple[str, int]] | None:
-    """[(package, bytes)] of the install's resolved tree."""
-    resolved = pypi_resolve(install.spec if install.version else install.name)
+def pypi_tree(install: Install, deadline: float) -> list[tuple[str, int]] | None:
+    """[(package, bytes)] of the install's resolved tree; sizes not fetched before the deadline count as 0."""
+    resolved = pypi_resolve(install.spec if install.version else install.name, deadline - time.monotonic())
     if not resolved:
         return None
+
+    def size(nv: tuple[str, str]) -> int:
+        return pypi_artifact_size(*nv) if time.monotonic() < deadline else 0
+
     with ThreadPoolExecutor(max_workers=16) as pool:
-        sizes = list(pool.map(lambda nv: pypi_artifact_size(*nv), resolved))
+        sizes = list(pool.map(size, resolved))
     return [(name, size) for (name, _), size in zip(resolved, sizes)]
 
 
@@ -173,7 +195,7 @@ def heavy_reason(install: Install, deadline: float) -> str | None:
         return f"{install.name}: {reason}"
     if is_internal(install.name):
         return None
-    packages = pypi_tree(install) if install.ecosystem == "pypi" else npm_tree(install, deadline)
+    packages = pypi_tree(install, deadline) if install.ecosystem == "pypi" else npm_tree(install, deadline)
     if not packages:
         return None
     total = sum(size for _, size in packages)
@@ -186,6 +208,20 @@ def heavy_reason(install: Install, deadline: float) -> str | None:
     return f"{install.name}: about {count} packages, {total / MB:.0f} MB{est}" + (
         f"; largest: {largest}" if largest else ""
     )
+
+
+def private_scopes(cwd: str) -> set[str]:
+    """npm scopes mapped to a registry in .npmrc / bunfig.toml (cwd and up to 3 levels above): not public."""
+    scopes: set[str] = set()
+    folder = Path(cwd or ".").resolve()
+    for d in [folder, *folder.parents][:4]:
+        for fname in (".npmrc", "bunfig.toml"):
+            try:
+                text = (d / fname).read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            scopes |= {m.lower() for m in re.findall(r"""(@[\w.-]+)["']?\s*[:=]""", text)}
+    return scopes
 
 
 def declared(name: str, cwd: str) -> bool:
@@ -237,7 +273,10 @@ def added_in_edit(tool_input: dict) -> list[Install]:
 
 def check(candidates: list[Install], cwd: str) -> list[str]:
     deadline = time.monotonic() + DEADLINE_S
-    todo = [i for i in dict.fromkeys(candidates) if not declared(i.name, cwd)]
+    private = private_scopes(cwd)
+    todo = [
+        i for i in dict.fromkeys(candidates) if not declared(i.name, cwd) and i.name.split("/", 1)[0] not in private
+    ]
     return [r for i in todo if (r := heavy_reason(i, deadline))]
 
 

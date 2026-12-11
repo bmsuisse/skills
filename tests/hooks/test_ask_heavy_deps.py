@@ -30,7 +30,7 @@ def pypi(monkeypatch: pytest.MonkeyPatch):
     stub = Stub()
     stub.resolved = []
 
-    def resolve(spec: str):
+    def resolve(spec: str, timeout: float):
         stub.resolved.append(spec)
         return None if stub.tree is None else [(n, "1.0") for n, _ in stub.tree]
 
@@ -73,13 +73,13 @@ def test_pinned_version_is_resolved_as_typed(pypi) -> None:
 @pytest.mark.parametrize("command", ["uv add torch", "uv pip install nvidia-cudnn-cu12", "bun add electron"])
 def test_static_giants_ask_without_network(command: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(hook, "fetch_json", lambda url: pytest.fail("no network for the static list"))
-    monkeypatch.setattr(hook, "pypi_resolve", lambda spec: pytest.fail("no resolve for the static list"))
+    monkeypatch.setattr(hook, "pypi_resolve", lambda spec, timeout: pytest.fail("no resolve for the static list"))
     assert len(check(command)) == 1
 
 
 def test_internal_packages_never_leave_the_machine(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(hook, "fetch_json", lambda url: pytest.fail("internal names must not be looked up"))
-    monkeypatch.setattr(hook, "pypi_resolve", lambda spec: pytest.fail("internal names must not be looked up"))
+    monkeypatch.setattr(hook, "pypi_resolve", lambda spec, timeout: pytest.fail("internal names must not be looked up"))
     assert check("uv add bmsdna-devtools pgdevkit") == []
     assert check("bun add @bmsuisse/ui") == []
 
@@ -91,6 +91,30 @@ def test_already_declared_dependency_is_not_asked_again(tmp_path: Path, pypi) ->
     sub.mkdir()
     assert check("uv add fat", cwd=str(sub)) == []
     assert len(check("uv add fat", cwd="/nonexistent")) == 1
+
+
+def test_npm_scope_with_a_configured_registry_is_not_looked_up(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(hook, "fetch_json", lambda url: pytest.fail("private scope must not be looked up"))
+    (tmp_path / ".npmrc").write_text("@acme:registry=https://npm.example.com/\n")
+    assert check("bun add @acme/secret", cwd=str(tmp_path)) == []
+    (tmp_path / "bunfig.toml").write_text('[install.scopes]\n"@corp" = { url = "https://x" }\n')
+    assert check("bun add @corp/secret", cwd=str(tmp_path)) == []
+
+
+def test_pypi_resolution_ignores_configured_indexes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("UV_INDEX_PRIVATE_PASSWORD", "x")
+    monkeypatch.setenv("UV_DEFAULT_INDEX", "https://private.example.com/simple")
+    monkeypatch.setenv("PIP_EXTRA_INDEX_URL", "https://private.example.com/simple")
+    monkeypatch.setenv("UV_CACHE_DIR", "/tmp/cache")
+    env = hook.public_index_env()
+    assert env["UV_CACHE_DIR"] == "/tmp/cache"
+    assert not [k for k in env if "INDEX" in k]
+
+
+def test_pypi_sizes_after_the_deadline_count_as_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(hook, "pypi_resolve", lambda spec, timeout: [("a", "1")])
+    monkeypatch.setattr(hook, "pypi_artifact_size", lambda n, v: pytest.fail("deadline passed"))
+    assert hook.pypi_tree(hook.installs("uv add a")[0], deadline=time.monotonic() - 1) == [("a", 0)]
 
 
 def fake_registry(monkeypatch: pytest.MonkeyPatch, tree: dict[str, dict]) -> list[str]:
