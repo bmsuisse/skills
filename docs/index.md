@@ -34,7 +34,7 @@ Skills are grouped into **plugins** by domain:
 
 | Plugin | What's inside |
 |---|---|
-| `coding` | Python guidelines, TypeScript guidelines, TanStack, FastAPI, Azure auth, Postgres, autoresearch, init-app-stack scaffold |
+| `coding` | Python guidelines, FastAPI, Azure auth, SQL/DuckDB, testing, autoresearch, init-app-stack scaffold |
 | `databricks` | Databricks CLI, Spark Connect version alignment |
 | `ui` | Data tables, visual design/QA review |
 | `writing` | Remove AI slop, scientific revision |
