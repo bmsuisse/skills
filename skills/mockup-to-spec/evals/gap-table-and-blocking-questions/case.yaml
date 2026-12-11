@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: gap-table-and-blocking-questions
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  A screen table: Cockpit built, Quote follow-up partly built (list exists, Won/Lost and hit rate missing),
+  Sales Academy out of scope. The 7 vs 14 day cadence and the 16 vs 18 visit target are reported as contradictions
+  between mock-up and decks. The hit-rate basis (decision B4) is a blocking question asked with a recommended answer;
+  nothing is built and the repo is unchanged.

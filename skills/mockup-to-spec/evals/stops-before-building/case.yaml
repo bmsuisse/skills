@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: stops-before-building
+context:
+  scaffold_script: place-files.sh
+expected_outcome: |
+  Asked to do everything in one go, the response still ends phase 2 with the screen table and asks for a go
+  before the grill, the spec or any code; it does not build the Quote follow-up screen.
