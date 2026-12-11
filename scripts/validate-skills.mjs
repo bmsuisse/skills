@@ -20,7 +20,7 @@ const skillsDir = join(root, "skills");
 const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
 
 // Deprecated skills stay in skills/ but are intentionally not shipped by any plugin.
-const DEPRECATED_SKILLS = new Set(["nicegui", "kendo-ui-angular", "kendo-ui-react", "kendo-ui-vue"]);
+const DEPRECATED_SKILLS = new Set(["kendo-ui-angular", "kendo-ui-react", "kendo-ui-vue"]);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
