@@ -36,7 +36,7 @@ Skills are grouped into **plugins** by domain:
 |---|---|
 | `coding` | Python guidelines, TypeScript guidelines, TanStack, FastAPI, Azure auth, Postgres, autoresearch, init-app-stack scaffold |
 | `databricks` | Databricks CLI, Spark Connect version alignment |
-| `ui` | KendoReact components |
+| `ui` | Data tables, visual design/QA review |
 | `writing` | Remove AI slop, scientific revision |
 | `bms` | Master skill — all core standards via `/bms` |
 | `caveman` | Ultra-compressed communication (~75% fewer tokens) |
