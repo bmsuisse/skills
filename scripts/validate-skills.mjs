@@ -19,8 +19,8 @@ const root = join(__dir, "..");
 const skillsDir = join(root, "skills");
 const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
 
-// Deprecated skills stay in skills/ but are intentionally not shipped by any plugin.
-const DEPRECATED_SKILLS = new Set(["kendo-ui-angular", "kendo-ui-react", "kendo-ui-vue"]);
+// Skills that live in skills/ but are shipped by no plugin.
+const UNSHIPPED_SKILLS = new Set([]);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -117,7 +117,7 @@ for (const folder of folders) {
   }
 
   // Skill not listed in marketplace.json at all
-  if (!expectedPlugins && !DEPRECATED_SKILLS.has(folder)) {
+  if (!expectedPlugins && !UNSHIPPED_SKILLS.has(folder)) {
     console.warn(`⚠️   ${folder}: not listed in marketplace.json`);
     warnings++;
   }
