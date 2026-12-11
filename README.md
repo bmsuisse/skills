@@ -69,11 +69,11 @@
 | [python-autotuner](./skills/python-autotuner/) | Python code optimizer and error fixer: analyzes a Python file or function, rewrites it for speed and quality one chan… |
 | [python-background](./skills/python-background/) | Background work in Python/FastAPI apps: when a BackgroundTask is enough and when to use a Postgres queue (pgqueuer).… |
 | [remove-ai-writing](./skills/remove-ai-writing/) | "Detect and surgically fix AI writing patterns in English, German, French, or Italian text. Use this skill whenever t… |
-| [rich-data-tables](./skills/rich-data-tables/) | Use whenever building a UI table, list view, or dashboard panel showing records with amounts, dates, or statuses (inv… |
+| [rich-data-tables](./skills/rich-data-tables/) | Use when building a table, list view or dashboard panel of records with amounts, dates or statuses, before rendering… |
 | [scientific-revision](./skills/scientific-revision/) | Use this skill whenever the user wants to verify, revise, or improve a scientific essay, academic paper, or any writt… |
 | [spark-connect](./skills/spark-connect/) | Guide for running PySpark code locally against a remote Databricks cluster via Spark Connect (databricks-connect). Us… |
 | [sql-optimization](./skills/sql-optimization/) | "Universal SQL performance optimization assistant for comprehensive query tuning, indexing strategies, and database p… |
-| [tanstack-best-practices](./skills/tanstack-best-practices/) | Comprehensive best practices for TanStack libraries in React applications — covering TanStack Query (React Query) dat… |
+| [tanstack-best-practices](./skills/tanstack-best-practices/) | TanStack Query and Router in React: query keys, staleTime, invalidation, mutations, cancelling requests, type-safe ro… |
 | [testing-strategy](./skills/testing-strategy/) | Decide what kind of test to write and in what order for a backend feature: HTTP-level first, then Playwright e2e for… |
 <!-- SKILLS_TABLE_END -->
 
