@@ -55,9 +55,9 @@ Skills are now active. Type `/` to see available slash commands.
 
 | Plugin | Skills | Use for |
 |---|---|---|
-| `coding` | Python, TypeScript, TanStack, FastAPI, Azure auth, Postgres, autoresearch, init-app-stack | General dev work |
+| `coding` | Python, TypeScript, FastAPI, Azure auth, SQL/DuckDB, autoresearch, init-app-stack | General dev work |
 | `databricks` | databricks-cli, spark-connect | Databricks & Spark |
-| `ui` | rich-data-tables, inter-without-ai-slop, design-review | Data tables, writing style, visual QA |
+| `ui` | bmsui, bms-frontend-design, tanstack-best-practices, TypeScript guidelines, rich-data-tables, design-review | Frontend work |
 | `writing` | remove-ai-writing, scientific-revision | Writing & docs |
 | `bms` | Master skill + all core standards | All standards via `/bms` |
 | `caveman` | caveman, caveman-review, caveman-commit | Token-efficient comms |

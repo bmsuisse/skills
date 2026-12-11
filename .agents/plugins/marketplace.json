@@ -6,6 +6,7 @@
       "description": "Programming skills: Python, FastAPI, SQL/DuckDB, testing, scaffolding, and general coding guidelines",
       "source": "./",
       "skills": [
+        "./skills/coding-guidelines-typescript",
         "./skills/autoresearch",
         "./skills/coding-guidelines-python",
         "./skills/code-comments",
