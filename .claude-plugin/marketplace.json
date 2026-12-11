@@ -69,6 +69,11 @@
               {
                 "type": "command",
                 "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/hint-banned-deps.py\""
+              },
+              {
+                "type": "command",
+                "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ask-heavy-deps.py\"",
+                "timeout": 30
               }
             ]
           }

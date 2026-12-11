@@ -18,16 +18,12 @@ Add a rule by appending to RULES: the package names (lowercase, python names wit
 
 import json
 import re
-import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
-WRAPPERS = {"nohup", "setsid", "time", "command", "exec", "env", "sudo", "timeout", "xargs", "builtin"}
-KEYWORDS = {"if", "then", "else", "elif", "do", "while", "until", "!", "{", "}"}
-SHELL_PUNCT = set(";&|()\n")
-PKG_NAME = re.compile(r"^(@[^/@\s]+/[^@=<>~!\[\s]+|[^@=<>~!\[\s]+)")
+from install_cmd import installs, normalise
+
 MANIFESTS = {"package.json", "pyproject.toml"}
 
 
@@ -76,94 +72,17 @@ RULES = [
 ]
 
 
-def split_simple_commands(command: str) -> list[list[str]]:
-    """Split a command line into simple commands, respecting quotes and line continuations.
-
-    Heredoc bodies are not stripped: parsing them without a real shell is error-prone, and for a hint a stray
-    match in a heredoc is cheaper than a missed install.
-    """
-    command = command.replace("\\\n", "")
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    try:
-        tokens = list(lexer)
-    except ValueError:
-        tokens = command.split()
-    out: list[list[str]] = [[]]
-    for tok in tokens:
-        if tok and set(tok) <= SHELL_PUNCT:
-            out.append([])
-        else:
-            out[-1].append(tok)
-    return out
-
-
-def _normalise(name: str) -> str:
-    """Python names compare with `-`/`_`/`.` equal; npm scoped names only lowercase."""
-    return re.sub(r"[-_.]+", "-", name.lower()) if not name.startswith("@") else name.lower()
-
-
 def _rule_names() -> dict[str, Rule]:
-    return {_normalise(n): r for r in RULES for n in r.names}
-
-
-def _with_values(args: list[str]) -> list[str]:
-    """Values of `--with X` / `--with=X` (uv run, uvx)."""
-    out: list[str] = []
-    for i, tok in enumerate(args):
-        if tok == "--with" and i + 1 < len(args):
-            out.append(args[i + 1])
-        elif tok.startswith("--with="):
-            out.append(tok.removeprefix("--with="))
-    return out
-
-
-def installed_specs(tokens: list[str]) -> list[str]:
-    """Package specs a simple command would install or run, or [] if it is not an install."""
-    while tokens and (ASSIGNMENT.match(tokens[0]) or tokens[0] in KEYWORDS):
-        tokens = tokens[1:]
-    if tokens and tokens[0] in WRAPPERS:
-        tokens = tokens[1:]
-        while tokens and (ASSIGNMENT.match(tokens[0]) or tokens[0].startswith("-")):
-            tokens = tokens[1:]
-    if not tokens:
-        return []
-    prog = PurePosixPath(tokens[0]).name
-    args = tokens[1:]
-    if re.fullmatch(r"python[\d.]*", prog) and args[:2] == ["-m", "pip"]:
-        prog, args = "pip", args[2:]
-    if re.fullmatch(r"pip[\d.]*", prog):
-        return args[1:] if args[:1] == ["install"] else []
-    if prog == "uv":
-        if args[:1] == ["add"]:
-            return args[1:]
-        if args[:2] == ["pip", "install"]:
-            return args[2:]
-        return _with_values(args) if args[:1] == ["run"] else []
-    if prog == "uvx":
-        return _with_values(args)
-    if prog in ("bunx", "npx", "pnpx"):
-        rest = [a for a in args if not a.startswith("-")]
-        return rest[:1] + _with_values(args)
-    if prog in ("bun", "npm", "pnpm", "yarn"):
-        if args[:1] in (["add"], ["install"], ["i"]):
-            return args[1:]
-        if prog == "bun" and args[:1] == ["x"]:
-            return [a for a in args[1:] if not a.startswith("-")][:1]
-    return []
+    return {normalise(n): r for r in RULES for n in r.names}
 
 
 def hints_for_command(command: str) -> list[str]:
     rules = _rule_names()
     hints: list[str] = []
-    for tokens in split_simple_commands(command):
-        for spec in installed_specs(tokens):
-            if spec.startswith("-") or not (m := PKG_NAME.match(spec)):
-                continue
-            rule = rules.get(_normalise(m.group(1)))
-            if rule and rule.hint not in hints:
-                hints.append(rule.hint)
+    for install in installs(command):
+        rule = rules.get(install.name)
+        if rule and rule.hint not in hints:
+            hints.append(rule.hint)
     return hints
 
 
