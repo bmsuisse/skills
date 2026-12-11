@@ -51,7 +51,7 @@ useQuery({
 - Generated `xOptions()` already forward `signal`. Wrappers (`fetchUsers(state, signal?)`, combobox `search`) must too.
 - Debounce the key, not the fetch. No `AbortController` + `useEffect` for data that fits `useQuery`.
 - Aborted is not an error: never toast `AbortError`/`CancelledError`. Never abort writes.
-- A key also fetched imperatively (`fetchQuery`, hover prefetch): don't consume `signal` in its `queryFn`, or retry once on `isCancelledError`.
+- A key also fetched imperatively (`fetchQuery`, hover prefetch): a `queryFn` that consumes `signal` is cancelled when its last observer unsubscribes (StrictMode does this in dev), rejecting the joined `fetchQuery` promises with `CancelledError`. Don't consume `signal` there, or retry once on `isCancelledError` and catch it in callers. A `fetchQuery` without observers never aborts by itself; use `cancelQueries`.
 - Request replays (401 interceptor) keep the original `signal`.
 
 ## Router
