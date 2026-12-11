@@ -31,6 +31,10 @@ MANIFESTS = {"package.json", "pyproject.toml"}
 class Rule:
     names: frozenset[str]
     hint: str
+    prefixes: tuple[str, ...] = ()  # the whole family: `langchain` matches langchain-openai too
+
+    def matches(self, name: str) -> bool:
+        return name in {normalise(n) for n in self.names} or name.startswith(self.prefixes)
 
 
 RULES = [
@@ -69,20 +73,29 @@ RULES = [
         "Use a real Playwright e2e test against the running app with `data-testid` selectors, see the "
         "testing-strategy and playwright-python skills. Only keep jsdom if non-test code needs it at runtime.",
     ),
+    Rule(
+        frozenset({"nicegui"}),
+        "Do not use NiceGUI anymore. Build a real React app: scaffold it with the init-app-stack skill "
+        "(FastAPI backend + React frontend).",
+    ),
+    Rule(
+        frozenset({"langchain", "langgraph"}),
+        "We prefer pydantic-ai for agents and LLM apps over langchain / langgraph.",
+        prefixes=("langchain", "langgraph"),
+    ),
+    Rule(
+        frozenset({"pdfjs-dist", "react-pdf"}),
+        "Usually better to render PDFs on the server with Typst (pdf-typst skill) than to ship pdfjs to the browser.",
+    ),
 ]
 
 
-def _rule_names() -> dict[str, Rule]:
-    return {normalise(n): r for r in RULES for n in r.names}
-
-
 def hints_for_command(command: str) -> list[str]:
-    rules = _rule_names()
     hints: list[str] = []
     for install in installs(command):
-        rule = rules.get(install.name)
-        if rule and rule.hint not in hints:
-            hints.append(rule.hint)
+        for rule in RULES:
+            if rule.matches(install.name) and rule.hint not in hints:
+                hints.append(rule.hint)
     return hints
 
 
@@ -104,11 +117,12 @@ def hints_for_edit(tool_input: dict) -> list[str]:
         existing = ""
     hints: list[str] = []
     for rule in RULES:
-        for pkg in rule.names:
-            if re.search(_pkg_pattern(pkg), existing):
-                continue  # already a dependency: not what this edit adds
-            if re.search(_pkg_pattern(pkg), text) and rule.hint not in hints:
-                hints.append(rule.hint)
+        patterns = [_pkg_pattern(p) for p in rule.names] + [
+            rf"(?<![\w@/.-]){re.escape(p)}[\w-]*" for p in rule.prefixes
+        ]
+        # already a dependency (in the file before the edit) is not what this edit adds
+        if rule.hint not in hints and any(re.search(p, text) and not re.search(p, existing) for p in patterns):
+            hints.append(rule.hint)
     return hints
 
 

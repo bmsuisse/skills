@@ -69,6 +69,35 @@ def test_install_after_quoted_heredoc_marker_is_seen() -> None:
     assert bash("echo '<<EOF'\nbun add jsdom\nEOF") is not None
 
 
+@pytest.mark.parametrize(
+    ("command", "word"),
+    [
+        ("uv add nicegui", "init-app-stack"),
+        ("pip install langchain", "pydantic-ai"),
+        ("uv add langchain-openai langgraph-checkpoint-sqlite", "pydantic-ai"),
+        ("uv add Langchain_Community", "pydantic-ai"),
+        ("bun add pdfjs-dist", "Typst"),
+        ("bun add react-pdf", "Typst"),
+    ],
+)
+def test_hints_on_discouraged_packages(command: str, word: str) -> None:
+    hint = bash(command)
+    assert hint is not None and word in hint
+
+
+def test_langchain_prefix_does_not_catch_unrelated_names() -> None:
+    assert bash("uv add langdetect pydantic-ai") is None
+
+
+def test_manifest_edit_adding_a_langchain_family_member_hints(tmp_path: Path) -> None:
+    manifest = tmp_path / "pyproject.toml"
+    manifest.write_text('dependencies = ["pydantic-ai"]\n')
+    assert run_hook(
+        "Write", {"file_path": str(manifest), "content": 'dependencies = ["pydantic-ai", "langchain-openai>=1"]'}
+    )
+    assert run_hook("Write", {"file_path": str(manifest), "content": 'dependencies = ["pydantic-ai", "httpx"]'}) is None
+
+
 def test_both_rules_in_one_command() -> None:
     hint = bash("bun add puppeteer happy-dom")
     assert hint is not None and "Typst" in hint and "Playwright" in hint
