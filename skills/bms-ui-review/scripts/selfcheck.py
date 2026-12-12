@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
 """Checks for prepare.py's route handling and batching and for crawl.py's overlap check. Run it after a change:
 
-    uv run --with playwright python selfcheck.py
+uv run --with playwright python selfcheck.py
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from crawl import PROBE  # noqa: E402
-from prepare import fill, find_ids, norm, pack, route_rx  # noqa: E402
-
-from playwright.sync_api import sync_playwright  # noqa: E402
+from crawl import PROBE
+from playwright.sync_api import sync_playwright
+from prepare import fill, find_ids, norm, pack, route_rx
 
 # routes
 assert norm("/_auth/(admin)/datasets/$id/") == "/datasets/$id"
-assert route_rx("/datasets/$id/fields").match("/datasets/ds_1/fields/") and not route_rx("/datasets/$id").match("/datasets/ds_1/fields")
-ids = find_ids(["/datasets/$datasetId", "/datasets/$datasetId/fields", "/r/$reportId/edit"], ["/", "/datasets/ds_1", "/r/sales"])
+assert route_rx("/datasets/$id/fields").match("/datasets/ds_1/fields/") and not route_rx("/datasets/$id").match(
+    "/datasets/ds_1/fields"
+)
+ids = find_ids(
+    ["/datasets/$datasetId", "/datasets/$datasetId/fields", "/r/$reportId/edit"], ["/", "/datasets/ds_1", "/r/sales"]
+)
 assert ids == {"datasetId": "ds_1", "reportId": "sales"}, ids
 assert fill("/datasets/$datasetId/fields", ids) == ("/datasets/ds_1/fields", None)
 assert fill("/pbi/$linkId", ids) == (None, "$linkId")
 
 # batches: an area too big for one batch is split, every screen lands once, sizes stay close
-screens = [{"area": a, "path": f"/{a}/{i}", "w": 1} for a, n in (("datasets", 9), ("r", 5), ("help", 2)) for i in range(n)]
+screens = [
+    {"area": a, "path": f"/{a}/{i}", "w": 1} for a, n in (("datasets", 9), ("r", 5), ("help", 2)) for i in range(n)
+]
 bs = pack(screens, lambda s: s["w"], 4, 4)
 assert len(bs) == 4 and sorted(s["path"] for b in bs for s in b["screens"]) == sorted(s["path"] for s in screens)
 assert max(len(b["screens"]) for b in bs) - min(len(b["screens"]) for b in bs) <= 1, [len(b["screens"]) for b in bs]
