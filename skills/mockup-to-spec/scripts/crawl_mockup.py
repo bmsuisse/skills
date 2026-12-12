@@ -36,7 +36,7 @@ import re
 import sys
 from pathlib import Path
 
-from playwright.sync_api import Frame, Page, sync_playwright
+from playwright.sync_api import ElementHandle, Frame, Page, sync_playwright
 
 ELEMENTS_JS = r"""() => {
   const t = (e) => (e.innerText || e.value || e.getAttribute('aria-label') || '')
@@ -69,10 +69,10 @@ def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:48] or "screen"
 
 
-def find_screens(page: Page) -> list[tuple[str, Frame | None, object]]:
+def find_screens(page: Page) -> list[tuple[str, Frame | None, ElementHandle]]:
     """(label, frame or None for the page itself, element to screenshot)."""
     boards = page.query_selector_all("section.board")
-    out = []
+    out: list[tuple[str, Frame | None, ElementHandle]] = []
     for b in boards:
         iframe = b.query_selector("iframe")
         h2 = b.query_selector("h2")
@@ -88,7 +88,7 @@ def find_screens(page: Page) -> list[tuple[str, Frame | None, object]]:
             out.append((label, fr, i))
     if len(out) > 1:
         return out
-    return [(page.title() or "page", None, page.query_selector("body"))]
+    return [(page.title() or "page", None, page.locator("body").element_handle())]
 
 
 def main() -> int:
@@ -116,7 +116,7 @@ def main() -> int:
             page.wait_for_function("!document.getElementById('__bundler_loading')", timeout=120_000)
         page.wait_for_timeout(int(a.wait * 1000))
 
-        index = []
+        index: list[dict] = []
         for n, (label, frame, el) in enumerate(find_screens(page), 1):
             target = frame or page
             d = out / f"{n:02d}-{slug(label)}"

@@ -101,7 +101,7 @@ exclude = [".worktrees", ".claude", "templates", "skills/*/evals/fixtures"]
 
 [tool.ty.environment]
 # Skill scripts import their sibling modules by bare name (they are run as `python scripts/<name>.py`).
-extra-paths = ["skills/codeunit-analyzer", "skills/codeunit-analyzer/scripts", "skills/databricks-cli/scripts"]
+extra-paths = ["hooks", "skills/codeunit-analyzer", "skills/codeunit-analyzer/scripts", "skills/databricks-cli/scripts"]
 
 [tool.ty.analysis]
 # Third-party packages that individual skill scripts need are installed on demand when a skill runs
@@ -110,6 +110,7 @@ allowed-unresolved-imports = [
     "bs4",
     "databricks.**",
     "networkx",
+    "PIL.**",
     "playwright.**",
     "plotly.**",
     "pyspark.**",

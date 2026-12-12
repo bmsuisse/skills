@@ -634,8 +634,8 @@ def main() -> int:
     t = time.monotonic()
     reports = {v: p / "report.json" for v, p in dirs.items() if (p / "report.json").exists()}
     b = batches(reports, d["routes"]) if reports else {"shared": [], "text": [], "visual": []}
-    b = {"scan": str(out / "scan.md"), "summaries": {v: str(p / "summary.md") for v, p in dirs.items()}, **b}
-    (out / "batches.json").write_text(json.dumps(b, indent=1, ensure_ascii=False))
+    batches_json = {"scan": str(out / "scan.md"), "summaries": {v: str(p / "summary.md") for v, p in dirs.items()}, **b}
+    (out / "batches.json").write_text(json.dumps(batches_json, indent=1, ensure_ascii=False))
     seconds["batches"] = round(time.monotonic() - t, 1)
 
     entries = {v: json.loads(p.read_text()) for v, p in reports.items()}

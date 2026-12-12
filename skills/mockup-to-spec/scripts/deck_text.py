@@ -32,15 +32,21 @@ def paragraphs(xml: bytes) -> list[str]:
     return out
 
 
+def slide_number(name: str) -> int:
+    m = NUM.search(name)
+    assert m, name  # callers pass names that matched ppt/slides/slide<N>.xml
+    return int(m.group(1))
+
+
 def dump(path: Path) -> tuple[str, int]:
     z = zipfile.ZipFile(path)
     slides = sorted(
         (n for n in z.namelist() if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
-        key=lambda n: int(NUM.search(n).group(1)),
+        key=slide_number,
     )
     md = [f"# {path.stem}\n"]
     for n in slides:
-        i = int(NUM.search(n).group(1))
+        i = slide_number(n)
         paras = paragraphs(z.read(n))
         md.append(f"\n## Slide {i}" + (f": {paras[0][:80]}" if paras else "") + "\n")
         md.extend(f"- {t}" for t in paras)
