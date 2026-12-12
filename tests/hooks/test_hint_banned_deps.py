@@ -12,7 +12,9 @@ HOOK = Path(__file__).resolve().parents[2] / "hooks" / "hint-banned-deps.py"
 
 def run_hook(tool_name: str, tool_input: dict) -> str | None:
     payload = json.dumps({"tool_name": tool_name, "tool_input": tool_input})
-    result = subprocess.run([sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=10)
+    result = subprocess.run(
+        [sys.executable, str(HOOK)], input=payload, capture_output=True, text=True, timeout=10, check=False
+    )
     if not result.stdout.strip():
         return None
     out = json.loads(result.stdout)["hookSpecificOutput"]
@@ -164,5 +166,7 @@ def test_write_of_manifest_that_already_has_the_package_is_quiet(tmp_path: Path)
 
 
 def test_ignores_garbage_input() -> None:
-    result = subprocess.run([sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, timeout=10)
+    result = subprocess.run(
+        [sys.executable, str(HOOK)], input="not json", capture_output=True, text=True, timeout=10, check=False
+    )
     assert result.returncode == 0 and not result.stdout.strip()

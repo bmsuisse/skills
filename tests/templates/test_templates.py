@@ -275,6 +275,7 @@ def test_rust_cli_works_end_to_end(template_repo: Path, tmp_path: Path) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.xfail(strict=True, reason="#169: rustls 0.23.48+ deprecates ClientConfig::builder and the ring provider")
 def test_rust_webapp_builds_end_to_end(template_repo: Path, tmp_path: Path) -> None:
     out = render(template_repo, tmp_path / "demo-app", "rust-webapp", skip_tasks=False)
     _rust(["fmt", "--check"], out)
