@@ -98,3 +98,7 @@ them to get green; see `dev-workflow/references/blind-tests.md`.
 
 A test that is committed should test at minimum 100 LoC, or some complex algorithm or real user interaction in e2e. No pointless tests.
 Trivial tests that just retest what the code already says are something you put in a test*_temp.py/ts - it's fine to test yourself, but should be in gitignore and can be thrown away once green.
+
+## Property and concurrency tests (`tear`)
+
+For **security guards, parsers, validators, or serializers** (where edge-case inputs break hand-picked examples) and **stateful concurrent engines** (caches, locks, rate limiters, workflows, OCC), pair the HTTP/e2e pyramid with deterministic `tear` property tests (`tear-pbt` / `@anomaly/tear/pbt`) or concurrency models (`tear-host` / `tear test`). See [tear](../tear/SKILL.md).
