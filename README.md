@@ -112,8 +112,8 @@ Add to `~/.claude/settings.json` to install all plugins:
 
 | Plugin                             | Contents                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------- |
-| `coding@bmsuisse-skills`           | Python, TypeScript, FastAPI, Postgres, TanStack, and general coding skills |
-| `ui@bmsuisse-skills`               | Data tables, visual design/QA review, and writing style                   |
+| `coding@bmsuisse-skills`           | Python, FastAPI, SQL/DuckDB, testing, scaffolding, and general coding skills |
+| `ui@bmsuisse-skills`               | Frontend: bmsui/datagrid, BMS design, TanStack, TypeScript, data tables, design/QA review |
 | `onetrade@bmsuisse-skills`         | C-AL / Classic NAV codeunit analysis                                      |
 | `databricks@bmsuisse-skills`       | Databricks CLI + Spark Connect local execution                            |
 | `fabricks-data@bmsuisse-skills`    | Fabricks / Databricks data skills                                         |
@@ -193,8 +193,8 @@ Each plugin bundles a curated set of skills:
 
 | Plugin             | Skills included                                                                                                                                                                              | Use case                          |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| `coding`           | autoresearch, coding-guidelines-python, coding-guidelines-typescript, deslop, fastapi-guideline, init-app-stack, postgres-best-practices, postgres-test-setup, sql-optimization, tanstack-best-practices | General dev work         |
-| `ui`               | rich-data-tables, inter-without-ai-slop, design-review                                                                                                                                       | Data tables, writing style, visual QA |
+| `coding`           | autoresearch, coding-guidelines-python, deslop, fastapi-guideline, init-app-stack, sql-optimization, testing-strategy, … (see marketplace.json) | General dev work |
+| `ui`               | bmsui, bms-frontend-design, tanstack-best-practices, coding-guidelines-typescript, rich-data-tables, inter-without-ai-slop, design-review, bms-ui-review | Frontend work |
 | `onetrade`         | codeunit-analyzer                                                                                                                                                                            | Classic NAV / C-AL analysis       |
 | `databricks`       | databricks-cli, spark-connect                                                                                                                                                                | Databricks & Spark                |
 | `fabricks-data`    | fabricks-glossary, fabricks-sql-analyzer                                                                                                                                                     | Fabricks data platform            |

@@ -1,6 +1,6 @@
 ---
 name: bms-frontend-design
-plugin: coding
+plugin: ui
 description: >
   The BMS visual identity for internal web apps, built on the shared
   `@bmsuisse/ui` (sidebar/nav, form, dialog, and other primitives) and

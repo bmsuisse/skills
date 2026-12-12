@@ -3,14 +3,12 @@
   "plugins": [
     {
       "name": "coding",
-      "description": "Programming skills: Python, TypeScript, FastAPI, Postgres, coding guidelines, and more",
+      "description": "Programming skills: Python, FastAPI, SQL/DuckDB, testing, scaffolding, and general coding guidelines",
       "source": "./",
       "skills": [
-        "./skills/autoresearch",
-        "./skills/bms-frontend-design",
-        "./skills/bmsui",
-        "./skills/coding-guidelines-python",
         "./skills/coding-guidelines-typescript",
+        "./skills/autoresearch",
+        "./skills/coding-guidelines-python",
         "./skills/code-comments",
         "./skills/cross-repo-discovery",
         "./skills/history-lessons",
@@ -18,7 +16,6 @@
         "./skills/fastapi-guideline",
         "./skills/init-app-stack",
         "./skills/sql-optimization",
-        "./skills/tanstack-best-practices",
         "./skills/fastapi-azure-auth",
         "./skills/bmsapp-native",
         "./skills/duckdb",
@@ -67,13 +64,17 @@
     },
     {
       "name": "ui",
-      "description": "UI skills: data tables, visual design/QA review, and writing style",
+      "description": "Frontend skills: bmsui/datagrid components, BMS design, TanStack, TypeScript guidelines, data tables, design/QA review",
       "source": "./",
       "skills": [
         "./skills/rich-data-tables",
         "./skills/inter-without-ai-slop",
         "./skills/design-review",
-        "./skills/bms-ui-review"
+        "./skills/bms-ui-review",
+        "./skills/bms-frontend-design",
+        "./skills/bmsui",
+        "./skills/tanstack-best-practices",
+        "./skills/coding-guidelines-typescript"
       ]
     },
     {

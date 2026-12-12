@@ -1,6 +1,6 @@
 ---
 name: bmsui
-plugin: coding
+plugin: ui
 description: >
   Pick the right shared component from `@bmsuisse/ui` / `@bmsuisse/datagrid`
   before writing a local one: dialogs, forms, dates, search/filters, tables,
