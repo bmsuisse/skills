@@ -20,7 +20,8 @@ const skillsDir = join(root, "skills");
 const marketplacePath = join(root, ".claude-plugin", "marketplace.json");
 
 // Skills that live in skills/ but are shipped by no plugin.
-const UNSHIPPED_SKILLS = new Set([]);
+// ducklake: standalone skill, no plugin.
+const UNSHIPPED_SKILLS = new Set(["ducklake"]);
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
