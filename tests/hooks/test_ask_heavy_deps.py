@@ -21,7 +21,7 @@ def run_hook(tmp_path: Path, fake_bdt: str | None) -> subprocess.CompletedProces
         script.chmod(script.stat().st_mode | stat.S_IEXEC)
     env = {**os.environ, "PATH": str(bin_dir)}
     command = [sys.executable, str(HOOK)]
-    return subprocess.run(command, input=PAYLOAD, capture_output=True, text=True, timeout=30, env=env)
+    return subprocess.run(command, input=PAYLOAD, capture_output=True, text=True, timeout=30, env=env, check=False)
 
 
 def test_forwards_stdin_to_bdt_and_prints_its_answer(tmp_path: Path) -> None:

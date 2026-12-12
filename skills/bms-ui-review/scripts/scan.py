@@ -251,9 +251,11 @@ def jsx_checks(f: Path, text: str) -> list[tuple[str, str, str]]:
             and not re.search(r"\b(title|aria-describedby|tooltip|Tooltip|hint)\b", el)
         ):
             out.append(("disabled-no-reason", f"{f}:{line(m.start())}", " ".join(el.split())[:110]))
-    for m in GRID.finditer(text):
-        if not re.search(r"\b(labels|locale|lang|language|translations|i18n)\s*=", m.group(2)):
-            out.append(("grid-language", f"{f}:{line(m.start())}", f"<{m.group(1)}> without labels/locale"))
+    out.extend(
+        ("grid-language", f"{f}:{line(m.start())}", f"<{m.group(1)}> without labels/locale")
+        for m in GRID.finditer(text)
+        if not re.search(r"\b(labels|locale|lang|language|translations|i18n)\s*=", m.group(2))
+    )
     return out
 
 
@@ -354,7 +356,7 @@ def locale_checks(locales: list[Path], base_lang: str) -> list[tuple[str, str, s
             inf = [k for k, v in tr.items() if informal.search(v)]
             fo = [k for k, v in tr.items() if formal.search(v)]
             if inf and fo:
-                few, many, fw = (inf, fo, "informal") if len(inf) <= len(fo) else (fo, inf, "formal")
+                few, _many, fw = (inf, fo, "informal") if len(inf) <= len(fo) else (fo, inf, "formal")
                 out.append(
                     (
                         "register",
@@ -410,17 +412,18 @@ def oklch_to_rgb(lightness: float, c: float, h: float) -> tuple[float, float, fl
     r = 4.0767416621 * lm - 3.3077115913 * mm + 0.2309699292 * sm
     g = -1.2684380046 * lm + 2.6097574011 * mm - 0.3413193965 * sm
     bl = -0.0041960863 * lm - 0.7034186147 * mm + 1.7076147010 * sm
-    return tuple(min(1.0, max(0.0, x)) for x in (r, g, bl))  # linear sRGB
+    return min(1.0, max(0.0, r)), min(1.0, max(0.0, g)), min(1.0, max(0.0, bl))  # linear sRGB
 
 
-def colour(v: str):
+def colour(v: str) -> tuple[float, float, float] | None:
     v = v.strip()
     if m := re.match(r"oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)", v):
         lightness = float(m.group(1)) / (100 if m.group(2) else 1)
         return oklch_to_rgb(lightness, float(m.group(3)), float(m.group(4)))
     if m := re.match(r"#([0-9a-f]{6})\b", v, re.IGNORECASE):
         srgb = [int(m.group(1)[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-        return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in srgb)
+        r, g, b = (x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in srgb)
+        return r, g, b
     return None
 
 
@@ -516,7 +519,7 @@ def forms(locales: list[Path], base_lang: str) -> list[tuple[str, str, str]]:
     out: list[tuple[str, str, str]] = []
     files = {f.stem: entries(f) for f in locales}
     if base_lang not in files and files:  # no file of that language: compare with one that exists, and say so
-        fallback = "en" if "en" in files else sorted(files)[0]
+        fallback = "en" if "en" in files else min(files)
         out.append(
             (
                 "homonym",

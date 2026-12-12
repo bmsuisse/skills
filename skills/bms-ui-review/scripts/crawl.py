@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -29,7 +30,7 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Locator, Page, sync_playwright
 
 ID = re.compile(r"^(\d+|[0-9a-f]{8,}|[0-9a-f-]{36})$", re.IGNORECASE)
 
@@ -111,10 +112,9 @@ def slug(path: str) -> str:
 
 def settle(page: Page, ms: int) -> None:
     """Wait for the network to go quiet and spinners or skeletons to go away."""
-    try:  # an app that polls never goes quiet: a short cap, then the spinner check below decides
+    # an app that polls never goes quiet: a short cap, then the spinner check below decides
+    with contextlib.suppress(Exception):
         page.wait_for_load_state("networkidle", timeout=min(ms, 3000))
-    except Exception:
-        pass
     for _ in range(ms // 250):
         if not page.evaluate("""() => !!document.querySelector('[aria-busy=true], .animate-pulse, .animate-spin')"""):
             break
@@ -128,14 +128,12 @@ def still(page: Page) -> None:
 
     Spinners (infinite animations) are ignored."""
     page.wait_for_timeout(100)  # a transition starts on the next style pass
-    try:
+    with contextlib.suppress(Exception):
         page.wait_for_function(
             "() => document.getAnimations().every("
             "a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)",
             timeout=5000,
         )
-    except Exception:
-        pass
 
 
 THUMB_WIDTH = 1000  # px: a viewport copy a model reads for about a third of a full page's tokens
@@ -187,7 +185,6 @@ def capture(page: Page, shot: Path, problems: list[dict], thumb: bool, text_root
 
 
 POPUP = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox]"
-CLAIMS: Path | None = None  # set by main from --claims: popups are claimed across parallel crawls too
 # any VISIBLE popup: a hidden menu or listbox already in the page must not count
 POPUP_OPEN = f"""() => [...document.querySelectorAll('{POPUP}')].some(e => {{
   const r = e.getBoundingClientRect();
@@ -205,7 +202,7 @@ LIST_OPEN = """() => [...document.querySelectorAll('[role=listbox]')].some(e => 
   return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })"""
 
 
-def open_popup(page: Page, t, dropdown: bool) -> None:
+def open_popup(page: Page, t: Locator, dropdown: bool) -> None:
     """A dropdown opens from the keyboard (focus, ArrowDown: open and highlight, nothing picked; Escape cancels).
 
     A click can pick the option that lands under the pointer. A dialog trigger is clicked."""
@@ -231,8 +228,9 @@ def open_dialogs(
     label_rx: str = "",
     dropdowns: bool = False,
     inner_dropdowns: int = 0,
-    scope=None,
+    scope: Locator | None = None,
     thumb: bool = False,
+    claims: Path | None = None,  # popups are claimed across parallel crawls (--claims)
 ) -> list[dict]:
     """Open what a screen's popup triggers open, one at a time; capture and check it, close it with Escape.
     Reports only what the open popup adds to the screen's own findings (`base`)."""
@@ -271,21 +269,19 @@ def open_dialogs(
             )[:40]
             if dropdowns:
                 label = "list " + (label or f"#{len(found) + 1}")
-            if not label or label in opened or not claim(CLAIMS, "popup:" + label):
+            if not label or label in opened or not claim(claims, "popup:" + label):
                 continue
             opened.add(label)
             errors.clear()
             open_popup(page, t, dropdowns)
             page.wait_for_function(LIST_OPEN if dropdowns else POPUP_OPEN, timeout=3000)
             if dropdowns:  # a list fills in after it opens (options rendered or fetched)
-                try:
+                with contextlib.suppress(Exception):
                     page.wait_for_function(
                         "() => document.querySelector("
                         "'[role=listbox] [role=option], [role=listbox] :is(li, [data-value])')",
                         timeout=3000,
                     )
-                except Exception:
-                    pass
             page.wait_for_timeout(600)  # dialogs slide in
             probe = page.evaluate(PROBE)
             problems = [p for p in probe["problems"] if (p["kind"], p["where"], p["detail"]) not in known]
@@ -314,6 +310,7 @@ def open_dialogs(
                         dropdowns=True,
                         scope=dialog,
                         thumb=thumb,
+                        claims=claims,
                     )
                     found += inner
         except Exception:
@@ -455,8 +452,6 @@ def main() -> int:
         "close it with Escape (never clicks inside)",
     )
     args = ap.parse_args()
-    global CLAIMS
-    CLAIMS = args.claims
 
     base = args.base.rstrip("/")
     host = urlparse(base).netloc
@@ -557,10 +552,20 @@ def main() -> int:
                     args.open_label,
                     inner_dropdowns=args.open_dropdowns,
                     thumb=args.thumb,
+                    claims=args.claims,
                 )
             if args.open_dropdowns:
                 results += open_dialogs(
-                    page, path, out, args.open_dropdowns, opened, errors, problems, dropdowns=True, thumb=args.thumb
+                    page,
+                    path,
+                    out,
+                    args.open_dropdowns,
+                    opened,
+                    errors,
+                    problems,
+                    dropdowns=True,
+                    thumb=args.thumb,
+                    claims=args.claims,
                 )
             for href in page.eval_on_selector_all("a[href]", "els => els.map(e => e.getAttribute('href'))"):
                 u = urlparse(urljoin(page.url, href))

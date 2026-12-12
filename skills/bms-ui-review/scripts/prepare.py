@@ -48,13 +48,14 @@ import subprocess
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from crawl import pattern, settle  # noqa: E402
-from playwright.sync_api import sync_playwright  # noqa: E402
+from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 SKIP_DIRS = {"node_modules", "dist", "build", "coverage", "out"}
 CODE = {".ts", ".tsx", ".js", ".jsx", ".vue"}
@@ -84,7 +85,7 @@ LOOK = """() => { let e = document.elementFromPoint(innerWidth / 2, innerHeight 
           lang: document.documentElement.lang, text: document.body.innerText.slice(0, 3000)}; }"""
 
 
-def walk(root: Path, exts: set[str]):
+def walk(root: Path, exts: set[str]) -> Iterator[Path]:
     for d, dirs, names in os.walk(root):
         dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not x.startswith(".")]
         yield from (
@@ -192,10 +193,13 @@ def discover(repo: Path, frontend: Path | None) -> dict:
         (str(f) for d in [src, *src.parents] if (f := d / "node_modules/@bmsuisse/ui/CATALOG.md").exists()),
         "https://cdn.jsdelivr.net/npm/@bmsuisse/ui/CATALOG.md",
     )
+
     # candidates, the likeliest first (app.theme before a test id): the probe keeps the first one that works
-    pick = lambda *words: sorted(
-        (k for k in keys if any(w in k.lower() for w in words)), key=lambda k: (not re.search("[.:]", k), -keys[k])
-    )[:3]
+    def pick(*words: str) -> list[str]:
+        return sorted(
+            (k for k in keys if any(w in k.lower() for w in words)), key=lambda k: (not re.search("[.:]", k), -keys[k])
+        )[:3]
+
     return {
         "frontend": str(src),
         "scan_roots": sorted(map(str, scan_roots)),
@@ -219,7 +223,7 @@ def probe(
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def visit(path: str, scheme: str = "light", storage: dict | None = None):
+        def visit(path: str, scheme: str = "light", storage: dict | None = None) -> tuple[Page, dict | None]:
             ctx = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme=scheme)
             if storage:
                 ctx.add_init_script(
@@ -269,7 +273,7 @@ def probe(
 def timed(cmd: list[str], log: Path) -> tuple[int, float]:
     t = time.monotonic()
     with log.open("w") as f:
-        code = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT).returncode
+        code = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, check=False).returncode
     return code, round(time.monotonic() - t, 1)
 
 
@@ -277,7 +281,7 @@ def area(path: str) -> str:
     return path.split("?")[0].strip("/").split("/")[0] or "home"
 
 
-def pack(screens: list[dict], weight, per_batch: int, most: int) -> list[dict]:
+def pack(screens: list[dict], weight: Callable[[dict], int], per_batch: int, most: int) -> list[dict]:
     """Screens grouped by area, an area too big for one batch split in path order, then the pieces spread
     largest first over the lightest batch."""
     total = sum(map(weight, screens))
@@ -348,9 +352,10 @@ def batches(reports: dict[str, Path], routes: list[str]) -> dict:
                     if (p["kind"], p["where"]) == (kind, where)
                 )
                 shared.append({**clean([ex[1]])[0], "variant": v, "screens": c, "example": ex[0]})
-    own = lambda v, ps, vis: [
-        p for p in clean(ps) if (p["kind"] in VISUAL) == vis and (v, p["kind"], p["where"]) not in common
-    ]
+
+    def own(v: str, ps: list[dict], vis: bool) -> list[dict]:
+        return [p for p in clean(ps) if (p["kind"] in VISUAL) == vis and (v, p["kind"], p["where"]) not in common]
+
     text, visual, first = [], [], set()
     for s in sorted(screens.values(), key=lambda s: s["path"]):
         base = {"path": s["path"], "area": s["area"], "route": s["route"]}
@@ -431,7 +436,7 @@ def tokens(f: Path) -> int:
     return round(w * h * s * s / 750)
 
 
-def size(paths) -> dict:
+def size(paths: Iterable[str | Path | None]) -> dict:
     files = [Path(p) for p in dict.fromkeys(paths) if p and Path(p).exists()]
     return {"files": len(files), "bytes": sum(f.stat().st_size for f in files), "tokens": sum(map(tokens, files))}
 
@@ -469,7 +474,8 @@ def auto_workers() -> int:
     """Browsers to run at once: half the CPUs, and about one per 700 MB of free memory, between 2 and 6."""
     cpus = (os.cpu_count() or 2) // 2
     try:
-        free_kb = next(int(x.split()[1]) for x in open("/proc/meminfo") if x.startswith("MemAvailable"))
+        with Path("/proc/meminfo").open() as meminfo:
+            free_kb = next(int(x.split()[1]) for x in meminfo if x.startswith("MemAvailable"))
         mem = free_kb // 700_000
     except (OSError, StopIteration):  # macOS: no /proc; the CPU count decides
         mem = cpus
@@ -567,7 +573,7 @@ def main() -> int:
     if "dark" in variants and pr["dark_via"] and not ("light" in variants and pr["dark_via"] == "preference"):
         dirs["dark"] = out / "dark"
         mode = ["--color-scheme", "dark"] if pr["dark_via"] == "preference" else ["--storage", pr["theme"]]
-        jobs["crawl-dark"] = (crawl + ["--out", str(dirs["dark"]), *mode], out / "dark.log")
+        jobs["crawl-dark"] = ([*crawl, "--out", str(dirs["dark"]), *mode], out / "dark.log")
     for v in variants:
         if v not in ("light", "dark"):
             if not pr["lang_key"]:
@@ -577,7 +583,7 @@ def main() -> int:
                 continue
             dirs[v] = out / v
             jobs[f"crawl-{v}"] = (
-                crawl + ["--out", str(dirs[v]), "--storage", f"{pr['lang_key']}={v}"],
+                [*crawl, "--out", str(dirs[v]), "--storage", f"{pr['lang_key']}={v}"],
                 out / f"{v}.log",
             )
     # each variant's crawl split into shards: browsers share a claims folder so no screen or popup is done twice
@@ -592,8 +598,8 @@ def main() -> int:
         for i in range(k):  # the routes dealt round-robin; links found on the way are shared through the claims
             mine = starts[i::k]
             run[f"{n}#{i}"] = (
-                cmd
-                + [
+                [
+                    *cmd,
                     "--claims",
                     str(vdir / ".claims"),
                     "--shard",
@@ -606,7 +612,7 @@ def main() -> int:
             )
     shared = shared_browser(out / ".chromium") if args.browsers == "shared" else None
     if shared:
-        run = {n: (cmd + ["--cdp", shared[1]] if n.startswith("crawl-") else cmd, log) for n, (cmd, log) in run.items()}
+        run = {n: ([*cmd, "--cdp", shared[1]] if n.startswith("crawl-") else cmd, log) for n, (cmd, log) in run.items()}
     try:
         with ThreadPoolExecutor(len(run)) as pool:
             done = {name: pool.submit(timed, cmd, log) for name, (cmd, log) in run.items()}

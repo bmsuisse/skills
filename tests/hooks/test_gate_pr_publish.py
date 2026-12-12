@@ -84,7 +84,7 @@ def test_denies_without_review(tmp_path: Path, skill: str | None) -> None:
         "cd repo && gh pr create -h",
     ],
 )
-def test_allows_help_invocations_without_review(tmp_path, command):
+def test_allows_help_invocations_without_review(tmp_path: Path, command: str) -> None:
     assert run_hook(transcript_with(tmp_path, None), command) is None
 
 
@@ -102,7 +102,7 @@ def test_allows_help_invocations_without_review(tmp_path, command):
         "echo $( gh pr merge 7 ) --help",
     ],
 )
-def test_denies_publish_when_help_flag_belongs_to_another_command(tmp_path, command):
+def test_denies_publish_when_help_flag_belongs_to_another_command(tmp_path: Path, command: str) -> None:
     assert_denied(run_hook(transcript_with(tmp_path, None), command))
 
 
