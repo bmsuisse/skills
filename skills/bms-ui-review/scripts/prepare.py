@@ -181,7 +181,8 @@ def discover(repo: Path, frontend: Path | None) -> dict:
             if src not in f.parents:
                 scan_roots.add(next((p for p in f.parents if p.name == "src"), f.parent))
     others = [lang for lang in sizes if lang != "en"]
-    # within 5% of the longest, the longer words win: a compound cannot wrap (de "Zeilenebene" vs fr "niveau des lignes")
+    # within 5% of the longest, the longer words win: a compound cannot wrap
+    # (de "Zeilenebene" vs fr "niveau des lignes")
     longest = (
         max(others, key=lambda g: (sizes[g] >= 0.95 * max(sizes[o] for o in others), sum(words[g]) / len(words[g])))
         if others
@@ -712,7 +713,8 @@ def main() -> int:
     print(json.dumps({k: manifest[k] for k in ("theme", "language", "images", "seconds")}, indent=1))
     print(
         f"routes: {len(covered)} covered, {len(manifest['routes']['not_covered'])} not; batches: "
-        f"{len(b['text'])} text, {len(b['visual'])} visual\nmanifest: {out / 'manifest.json'}\nbatches: {out / 'batches.json'}"
+        f"{len(b['text'])} text, {len(b['visual'])} visual\n"
+        f"manifest: {out / 'manifest.json'}\nbatches: {out / 'batches.json'}"
     )
     return 1 if any(code for code, _ in results.values()) else 0
 

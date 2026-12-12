@@ -40,9 +40,11 @@ PAGE = """<body style="font: 14px sans-serif">
   <button aria-label="Clear" style="position:absolute;right:4px;top:2px;width:20px">x</button></div>
 <div style="position:relative;margin-top:20px"><button aria-label="Inbox"><svg width="16" height="16"></svg></button>
   <span style="position:absolute;left:12px;top:-6px">3</span></div>
-<div style="height:80px;overflow:auto;margin-top:20px;position:relative"><div style="height:200px"><button>Hidden row</button></div>
+<div style="height:80px;overflow:auto;margin-top:20px;position:relative">
+  <div style="height:200px"><button>Hidden row</button></div>
   <div style="position:sticky;bottom:0;background:#fff"><button>Save</button></div></div>
-<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap">Skip to content</span>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);
+  white-space:nowrap">Skip to content</span>
 </body>"""
 with sync_playwright() as p:
     browser = p.chromium.launch()

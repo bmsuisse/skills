@@ -78,7 +78,8 @@ RULES = [
     (
         "icon-set",
         re.compile(
-            r"from ['\"](lucide-react|react-icons[^'\"]*|@mui/icons-material[^'\"]*|@fortawesome/[^'\"]*|@tabler/icons-react|react-feather|@phosphor-icons/[^'\"]*)['\"]"
+            r"from ['\"](lucide-react|react-icons[^'\"]*|@mui/icons-material[^'\"]*|@fortawesome/[^'\"]*"
+            r"|@tabler/icons-react|react-feather|@phosphor-icons/[^'\"]*)['\"]"
         ),
     ),
     (
@@ -113,7 +114,8 @@ RULES = [
 FIX = {
     "raw-colour": "a design token (bg-primary, text-muted-foreground, var(--...))",
     "icon-set": "@heroicons/react/24/outline",
-    "native-control": "the @bmsuisse/ui or @bmsuisse/datagrid component (DateInput, NumberInput, DataGrid, ConfirmDialog, FormModal, Select)",
+    "native-control": "the @bmsuisse/ui or @bmsuisse/datagrid component "
+    "(DateInput, NumberInput, DataGrid, ConfirmDialog, FormModal, Select)",
     "inline-size": "the type scale (a text-* class or token)",
     "tiny-font": "11px at least (the type scale's smallest step), also in charts and canvas",
     "hover-only": "keep it visible, or show it on focus-within / focus-visible too",
@@ -129,7 +131,8 @@ FIX = {
     "disabled-no-reason": "a title or tooltip that says why, or validate on submit",
     "third-party-dark": "theme the widget for dark mode (its CSS classes under .dark), or hide its chrome",
     "token-contrast": "adjust the token pair to 4.5:1 for text (3:1 for large text and UI parts)",
-    "shared-package": "update it before reviewing: what it fixed is not the app's bug (OneSales: built-in translations from @bmsuisse/ui 0.30)",
+    "shared-package": "update it before reviewing: what it fixed is not the app's bug "
+    "(OneSales: built-in translations from @bmsuisse/ui 0.30)",
     "button-navigates": "a link (<Link>, <a href>), so it opens in a new tab and reads as navigation",
 }
 # one locale entry per line: "key": "value" (TS/JS objects and JSON)
@@ -200,7 +203,12 @@ def shared_packages(roots: list[str]) -> list[tuple[str, str, str]]:
                     (
                         "shared-package",
                         f"{m}: {name} {have} -> {latest}",
-                        f"{source}; declared {wanted}; {'breaking range (0.x minor or major): read the changelog' if major else 'within range: update'}",
+                        f"{source}; declared {wanted}; "
+                        + (
+                            "breaking range (0.x minor or major): read the changelog"
+                            if major
+                            else "within range: update"
+                        ),
                     )
                 )
     return out
@@ -211,7 +219,8 @@ DISABLED = re.compile(
 )
 GRID = re.compile(r"<(DataGrid|TreeDataGrid)\b((?:(?!>)[\s\S]){0,800})>")
 JARGON = re.compile(
-    r"(?:\b(?:docs|samples|content|scripts|backend|frontend)/[\w./-]+|\b[\w-]+\.(?:md|py|json|tsx?)\b|\bthe skill\b|\bjust [a-z-]+\b|\bPR\b)"
+    r"(?:\b(?:docs|samples|content|scripts|backend|frontend)/[\w./-]+|\b[\w-]+\.(?:md|py|json|tsx?)\b"
+    r"|\bthe skill\b|\bjust [a-z-]+\b|\bPR\b)"
 )
 
 
@@ -267,7 +276,8 @@ SPELLING = [
     ("optimise", "optimize"),
 ]
 ABSENT = re.compile(
-    r"^\s*(–|-|—|n/a|none|keine?|aucun\w*|nessun\w*|not set|nicht gesetzt|no data|keine daten|pas de données|nessun dato|\(blank\)|\(leer\)|\(vide\)|empty)\s*\.?\s*$",
+    r"^\s*(\u2013|-|\u2014|n/a|none|keine?|aucun\w*|nessun\w*|not set|nicht gesetzt|no data|keine daten"
+    r"|pas de donn\u00e9es|nessun dato|\(blank\)|\(leer\)|\(vide\)|empty)\s*\.?\s*$",
     re.IGNORECASE,
 )
 PLURAL_STOP = {
@@ -291,7 +301,7 @@ PLURAL_STOP = {
     "et",
     "e",
     "x",
-    "×",
+    "\u00d7",
     "selected",
     "ausgewählt",
     "sélectionné",
@@ -300,7 +310,8 @@ PLURAL_STOP = {
     "fehlerhaft",
 }
 ALLOW_SAME = re.compile(
-    r"^(ok|json|sql|chat|csv|pdf|excel|power bi|dax|id|url|api|email|e-mail|admin|status|name|info|version|\W*|\{[^}]+\}|[\d\s.,:%/-]+)$",
+    r"^(ok|json|sql|chat|csv|pdf|excel|power bi|dax|id|url|api|email|e-mail|admin|status|name|info|version"
+    r"|\W*|\{[^}]+\}|[\d\s.,:%/-]+)$",
     re.IGNORECASE,
 )
 
@@ -484,7 +495,9 @@ KEY = re.compile(
 
 
 def keys(f: Path) -> set[str]:
-    """Every key of a locale file, also those whose value continues on the next lines (entries() reads one-line values)."""
+    """Every key of a locale file.
+
+    Also those whose value continues on the next lines (entries() reads one-line values)."""
     return {m.group(1) or m.group(2) for line in f.read_text(errors="ignore").splitlines() if (m := KEY.match(line))}
 
 
