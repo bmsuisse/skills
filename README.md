@@ -75,6 +75,7 @@
 | [spark-connect](./skills/spark-connect/) | Guide for running PySpark code locally against a remote Databricks cluster via Spark Connect (databricks-connect). Us… |
 | [sql-optimization](./skills/sql-optimization/) | "Universal SQL performance optimization assistant for comprehensive query tuning, indexing strategies, and database p… |
 | [tanstack-best-practices](./skills/tanstack-best-practices/) | TanStack Query and Router in React: query keys, staleTime, invalidation, mutations, cancelling requests, type-safe ro… |
+| [tear](./skills/tear/) | Property-based tests (@anomaly/tear/pbt, tear-pbt) and deterministic concurrency/model tests (tear-host, tear test) w… |
 | [testing-strategy](./skills/testing-strategy/) | Decide what kind of test to write and in what order for a backend feature: HTTP-level first, then Playwright e2e for… |
 <!-- SKILLS_TABLE_END -->
 
