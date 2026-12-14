@@ -29,7 +29,7 @@ bun update --latest <pkg>               # majors: one package/ecosystem per comm
   (`bun outdated`, where Update ≠ Current).
 - `prek autoupdate` needs a git repo; keep `prek.toml`'s ruff `rev` equal to the pyproject ruff version.
 - Private index (`uv lock` 401): export `UV_INDEX_<NAME>_USERNAME`/`_PASSWORD` from the repo's documented credentials.
-- Per step: type check, lint, relevant tests (`uv run ty check`, `bun run tsc --noEmit`), `bun run build` for
+- Per step: type check, lint, relevant tests (`uv run ty check`, `bun run tsrs --noEmit`), `bun run build` for
   frontend majors.
 - Stray `package-lock.json` / `pnpm-lock.yaml` / `yarn.lock` next to `bun.lock`: flag it; if it is an empty or stale
   stub, recommend deleting it.

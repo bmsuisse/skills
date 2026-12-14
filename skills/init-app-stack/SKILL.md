@@ -27,7 +27,7 @@ can maintain it, so "it would be nicer / faster in theory" is not a reason. When
 moving one hot path to Rust later (or a `rust-cli` next to a Python app) is cheaper than starting everything in Rust.
 The templates ship **no lock files** and use floor/caret version ranges, so every new project resolves the newest
 versions (within the 5-day cooldown) on its first install; commit the lock files that install creates (`uv.lock`,
-`bun.lock`, `Cargo.lock`). Don't add lock files or exact pins to `templates/` (the one deliberate pin is `typescript ~6.0.3`: `@hey-api/openapi-ts` breaks on TypeScript 7).
+`bun.lock`, `Cargo.lock`). Don't add lock files or exact pins to `templates/` (the deliberate pins are `typescript ~6.0.3`, because `@hey-api/openapi-ts` breaks on TypeScript 7, and the exact `tsrs` RC, exempt from the cooldown in `bunfig.toml`).
 Ask the user which one they mean if the request doesn't say, and recommend Python unless they describe a concrete
 performance need.
 
@@ -60,7 +60,7 @@ uvx copier copy --trust --defaults gh:bmsuisse/skills <project-name> \
 
 Bootstrap a full-stack project with:
 
-- **Frontend**: Vite **8+** + React + TanStack Router + TanStack Query + TanStack Form + TanStack Table + TanStack Virtual + Zustand + **[`@bmsuisse/ui`](https://github.com/bmsuisse/bmsui/tree/main/packages/ui)** (BMS's shared shadcn/ui-based component library, public npm package) + **[`@bmsuisse/datagrid`](https://github.com/bmsuisse/bmsui/tree/main/packages/datagrid)** (shared `<DataGrid>`/`<TreeDataGrid>`) + TailwindCSS v4, managed with **bun** — the shadcn CLI stays wired up as a fallback for anything `@bmsuisse/ui` doesn't cover. Lint/format with Biome (`bun run lint`, `bun run format`).
+- **Frontend**: Vite **8+** + React + TanStack Router + TanStack Query + TanStack Form + TanStack Table + TanStack Virtual + Zustand + **[`@bmsuisse/ui`](https://github.com/bmsuisse/bmsui/tree/main/packages/ui)** (BMS's shared shadcn/ui-based component library, public npm package) + **[`@bmsuisse/datagrid`](https://github.com/bmsuisse/bmsui/tree/main/packages/datagrid)** (shared `<DataGrid>`/`<TreeDataGrid>`) + TailwindCSS v4, managed with **bun** — the shadcn CLI stays wired up as a fallback for anything `@bmsuisse/ui` doesn't cover. Lint/format with Biome (`bun run lint`, `bun run format`). Type checker: [`tsrs`](https://github.com/oxc-project/tsrs) (`tsrs -b`, a drop-in for `tsc`; `typescript` stays installed for editors and tooling; a nightly/CI job may still run plain `tsc` as a cross-check).
 - **Backend**: FastAPI + Granian + **[pgdevkit](https://github.com/bmsuisse/pgdevkit)** (psycopg, no ORM), managed with **uv**, targeting **Python 3.14**, strict ruff config + `ty`
 - **DB**: Postgres 17 via `docker-compose.yml` for dev; pgdevkit's `pgdb testdb` for tests; schema lives as `.sql` files under `database/`
 - **Types**: [`@hey-api/openapi-ts`](https://openapi-ts.dev) generates a typed SDK, TanStack Query options, and Zod runtime validators from FastAPI's OpenAPI schema — the generated output is committed, not gitignored. It needs the `typescript` 6.x JS API, which is why `package.json` pins `typescript` to `~6.0` (TypeScript 7 has no JS API yet).

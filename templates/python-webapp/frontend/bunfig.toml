@@ -1,3 +1,4 @@
 [install]
 minimumReleaseAge = 432000
-minimumReleaseAgeExcludes = ["@bmsuisse/ui", "@bmsuisse/datagrid"]
+# remove tsrs entries when tsrs 7.1 stable is older than the cooldown
+minimumReleaseAgeExcludes = ["@bmsuisse/ui", "@bmsuisse/datagrid", "tsrs", "@tsrs/*"]

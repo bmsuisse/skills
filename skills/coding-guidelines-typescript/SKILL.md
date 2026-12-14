@@ -182,7 +182,7 @@ async function fetchUser(id: string): Promise<User | null> {
 
 ## Pre-commit checklist (TypeScript)
 
-Run `bun run lint` (`biome check`) and the type check (`tsc --noEmit`) before every commit. Then verify what biome can't:
+Run `bun run lint` (`biome check`) and the type check (`tsrs --noEmit`, a drop-in for `tsc`) before every commit. Then verify what biome can't:
 
 - [ ] No `any` — use `unknown`, a generic, or a proper type guard
 - [ ] No non-null assertions (`!`) — narrow or throw
@@ -191,7 +191,7 @@ Run `bun run lint` (`biome check`) and the type check (`tsc --noEmit`) before ev
 - [ ] No raw `string` in conditions — use a union type or `const` enum
 - [ ] No unexplained `as SomeType` assertions
 - [ ] Async functions have typed `Promise<T>` return types (not `Promise<any>`)
-- [ ] `bun run lint` and `tsc --noEmit` pass
+- [ ] `bun run lint` and `tsrs --noEmit` pass
 
 ## References
 

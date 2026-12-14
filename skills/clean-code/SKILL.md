@@ -166,7 +166,7 @@ ruff setup (explicit rule `select`, banned imports, absolute imports only, no
 rationale, how to introduce it into a legacy codebase without one giant PR, and
 the complexity check. Hook wiring is in the `prek` skill. When reviewing or
 setting up a Python repo and `pyproject.toml` has no explicit ruff `select`,
-suggest this. Frontend equivalents: Biome and `tsc` (`coding-guidelines-typescript`).
+suggest this. Frontend equivalents: Biome and `tsrs` (`coding-guidelines-typescript`).
 
 ### Gates for size and duplication
 
