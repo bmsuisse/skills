@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from backend.config import settings
 from backend.db import pool
@@ -28,12 +29,17 @@ app.add_middleware(
 )
 
 
+class HealthResponse(BaseModel):
+    status: str
+    db: bool
+
+
 @app.get("/health", operation_id="health")
-async def health() -> dict:
+async def health() -> HealthResponse:
     async with pool.connection() as conn:
         cur = await conn.execute("SELECT 1 AS ok")
         row = await cur.fetchone()
-    return {"status": "ok", "db": row is not None and row[0] == 1}
+    return HealthResponse(status="ok", db=row is not None and row[0] == 1)
 
 
 # Mounted last so the routes above always match first -- serves `bun run

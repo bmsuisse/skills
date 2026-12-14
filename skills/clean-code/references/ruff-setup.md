@@ -156,4 +156,4 @@ Three layers, cheapest first, same config in all of them:
    can't merge.
 
 Pair it with a type checker (`ty check`) and, for the frontend, Biome plus
-`tsc`; see `coding-guidelines-typescript`.
+`tsrs`; see `coding-guidelines-typescript`.
