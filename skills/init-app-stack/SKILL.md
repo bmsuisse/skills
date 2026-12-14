@@ -27,7 +27,7 @@ can maintain it, so "it would be nicer / faster in theory" is not a reason. When
 moving one hot path to Rust later (or a `rust-cli` next to a Python app) is cheaper than starting everything in Rust.
 The templates ship **no lock files** and use floor/caret version ranges, so every new project resolves the newest
 versions (within the 5-day cooldown) on its first install; commit the lock files that install creates (`uv.lock`,
-`bun.lock`, `Cargo.lock`). Don't add lock files or exact pins to `templates/` (the deliberate pins are `typescript ~6.0.3`, because `@hey-api/openapi-ts` breaks on TypeScript 7, and the exact `tsrs` RC, exempt from the cooldown in `bunfig.toml`).
+`bun.lock`, `Cargo.lock`). Don't add lock files or exact pins to `templates/` (the deliberate pins are `typescript ~6.0.3`, because `@hey-api/openapi-ts` breaks on TypeScript 7, and the exact `tsrs` RC, the newest one past the cooldown; no exemption).
 Ask the user which one they mean if the request doesn't say, and recommend Python unless they describe a concrete
 performance need.
 

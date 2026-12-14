@@ -1,16 +1,3 @@
 [install]
 minimumReleaseAge = 432000
-# remove the tsrs entries when tsrs 7.1 stable is older than the cooldown (bun has no wildcards: list every platform package)
-minimumReleaseAgeExcludes = [
-    "@bmsuisse/ui",
-    "@bmsuisse/datagrid",
-    "tsrs",
-    "@tsrs/darwin-arm64",
-    "@tsrs/darwin-x64",
-    "@tsrs/linux-arm64-gnu",
-    "@tsrs/linux-arm64-musl",
-    "@tsrs/linux-x64-gnu",
-    "@tsrs/linux-x64-musl",
-    "@tsrs/win32-arm64",
-    "@tsrs/win32-x64",
-]
+minimumReleaseAgeExcludes = ["@bmsuisse/ui", "@bmsuisse/datagrid"]
