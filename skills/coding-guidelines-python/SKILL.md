@@ -24,9 +24,9 @@ We use ruff with strict rules (config in `prek`); run `uv run ruff check` and fi
 
 ## Rust extensions (PyO3 / maturin)
 
-Default to the stable ABI: `pyo3 = { version = "...", features = ["abi3-py312"] }`, with the feature matching the library's minimum Python. maturin then tags the wheel `cp312-abi3`: one wheel per platform for every Python from 3.12 up, including releases that don't exist yet.
+Default to the stable ABI: `pyo3 = { version = "...", features = ["abi3-py312"] }`, with the feature matching the library's minimum Python. maturin then tags the wheel `cp312-abi3`: one wheel per platform for every CPython from 3.12 up, including releases that don't exist yet (not free-threaded builds, which need their own wheel).
 
-- Check first: `cargo check` with the feature. Raw `pyo3::ffi` calls to non-limited APIs (`PyTuple_SET_ITEM`, `PyList_SET_ITEM`, direct struct access) don't compile or fall back to slower calls, so benchmark a hot path that builds many Python objects before switching.
+- Check first: `cargo check` with the feature. Raw `pyo3::ffi` calls to non-limited APIs (`PyTuple_SET_ITEM`, `PyList_SET_ITEM`, direct struct access) don't compile, and some PyO3 fast paths fall back to slower calls, so benchmark a hot path that builds many Python objects before switching.
 - Skip abi3 only for such a measured hot path, and say so in a comment next to the dependency.
 - Keep `extension-module` out of the default features if `cargo test` has to link libpython (see arrowbricks).
 - CI builds one wheel per platform and tests it on the oldest and newest supported Python.
