@@ -4,7 +4,8 @@ plugin: coding
 description: >
   Apply and enforce Python-specific coding standards. Use alongside
   coding-guidelines for any Python file — covers typing, Pyright, dataclasses,
-  enums, abstract base classes, mutable defaults, and module-level state.
+  enums, abstract base classes, mutable defaults, module-level state,
+  Python version policy and PyO3/abi3 extensions.
   Trigger on any Python work session, PR review, or when the user asks to
   "follow Python guidelines", "check Python style", or "enforce Python standards".
 ---
@@ -15,6 +16,20 @@ description: >
 
 We use ruff with strict rules (config in `prek`); run `uv run ruff check` and fix what it reports.
 `ANN401` (`Any`) is only a warning. Don't add `from __future__ import annotations` (unneeded on 3.14).
+
+## Python versions
+
+- **Libraries** support the current Python minus 3 (3.12 while 3.15 is current): `requires-python`, ruff `target-version` and the CI matrix start there, nothing older.
+- **Apps** move to the newest Python as soon as it works with `UV_NO_BUILD=1 uv sync` (every dependency ships a wheel). It must work that way; don't fall back to building from source.
+
+## Rust extensions (PyO3 / maturin)
+
+Default to the stable ABI: `pyo3 = { version = "...", features = ["abi3-py312"] }`, with the feature matching the library's minimum Python. maturin then tags the wheel `cp312-abi3`: one wheel per platform for every CPython from 3.12 up, including releases that don't exist yet (not free-threaded builds, which need their own wheel).
+
+- Check first: `cargo check` with the feature. Raw `pyo3::ffi` calls to non-limited APIs (`PyTuple_SET_ITEM`, `PyList_SET_ITEM`, direct struct access) don't compile, and some PyO3 fast paths fall back to slower calls, so benchmark a hot path that builds many Python objects before switching.
+- Skip abi3 only for such a measured hot path, and say so in a comment next to the dependency.
+- Keep `extension-module` out of the default features if `cargo test` has to link libpython (see arrowbricks).
+- CI builds one wheel per platform and tests it on the oldest and newest supported Python.
 
 ## Type checking — ty
 
