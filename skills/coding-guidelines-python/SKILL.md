@@ -20,7 +20,7 @@ We use ruff with strict rules (config in `prek`); run `uv run ruff check` and fi
 ## Python versions
 
 - **Libraries** support the current Python minus 3 (3.12 while 3.15 is current): `requires-python`, ruff `target-version` and the CI matrix start there, nothing older.
-- **Apps** move to the newest Python as soon as `uv sync` works on it without building anything from source (no `BUILD=1`-style workarounds for a dependency lacking wheels).
+- **Apps** move to the newest Python as soon as `uv sync` works on it.
 
 ## Rust extensions (PyO3 / maturin)
 
