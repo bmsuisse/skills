@@ -183,19 +183,16 @@ nohup codex exec -C /path/to/worktree -s read-only -o /tmp/codex-review.md \
 Use `git symbolic-ref --short refs/remotes/origin/HEAD` to find the repo's default branch.
 For a changed submodule (e.g. `database/`), include its diff in the review prompt too.
 
-Caveats, because the gate only sees the exit status of the whole Bash command:
+The gate checks completion when publishing:
 
 - Always close stdin (`< /dev/null`): an agent shell's stdin is an open pipe, not a TTY, and `codex exec` can
   wait on it forever (`nohup` does not help). A review whose log only says `Reading additional input from stdin...`
   and shows no CPU is hung, not slow: kill it and re-run with `< /dev/null`.
-- A foreground run must not be piped or followed by anything that can hide a failure:
-  `codex exec ... | tee out.md`, `codex exec ...; echo done` and
-  `codex exec ... || true` exit 0 even when codex failed, so they do **not** count (a pipe is fine with
-  `set -o pipefail` earlier in the command; `cd x && codex exec ...` and `codex exec ... && echo ok` are fine).
-  Use `-o <file>` to save the final message.
-  The gate's PreToolUse hook denies such a command before it runs, so the review is not spent for nothing.
-- For a shell-backgrounded run (`&`), use `codex exec -o <file>`. The gate checks that the file is non-empty
-  and newer than the call.
+- For a foreground run, keep the Codex exit status visible. Use `set -o pipefail` before piping to `tee`.
+  If a wrapper masks the exit status, `codex exec -o <file>` lets the gate verify completion from the final
+  message after the shell command succeeds.
+- For a shell-backgrounded run (`&`), use `codex exec -o <file>`. Wait for the final message and read it.
+  The gate checks that the file is readable, non-empty, and newer than the call.
 - A prompt kept in a variable works when the variable is assigned in the same command
   (`P="Use the bms-code-review skill ..."; codex exec "$P"`).
  The prompt must mention a code review
