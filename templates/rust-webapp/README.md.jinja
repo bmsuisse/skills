@@ -25,6 +25,21 @@ just backend     # Axum on :{{ backend_port }}
 just frontend    # Vite on :{{ frontend_port }} (run in a second terminal)
 ```
 
+## Deploy behind a reverse proxy
+
+To serve the app at `https://example.com/tools/orders/`, set
+`VITE_BASE_PATH=/tools/orders/` in `frontend/.env.production` and run
+`bun run build` from `frontend/`. Use a leading slash and path segments made of
+letters, digits, hyphens or underscores. The trailing slash is optional.
+
+Serve `frontend/dist` with the backend. Configure the proxy to redirect
+`/tools/orders` to `/tools/orders/` and strip `/tools/orders` before forwarding
+requests to Axum.
+
+The browser loads assets and calls the API under the same HTTPS prefix. For
+example, the proxy forwards `/tools/orders/health` to `/health`. Set
+`VITE_API_URL` only if the API is published at a different URL.
+
 ## Agent preview (multiple worktrees/agents at once)
 
 `just dev` uses fixed ports ({{ backend_port }}/{{ frontend_port }}). `just agent-preview` builds the frontend and serves

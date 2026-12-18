@@ -245,7 +245,14 @@ def test_python_webapp_builds_end_to_end(template_repo: Path, tmp_path: Path) ->
     _run(["bunx", "biome", "check", "."], out / "frontend")
     _run(["uv", "run", "python", "-m", "backend.dump_openapi"], out)
     _run(["bun", "run", "generate-api"], out / "frontend")
-    _run(["bun", "run", "build"], out / "frontend")
+    frontend = out / "frontend"
+    _run(["bun", "run", "build"], frontend)
+
+    (frontend / ".env.production").write_text("VITE_BASE_PATH=/tools/orders\n", encoding="utf-8")
+    _run(["bun", "run", "build"], frontend)
+    html = (frontend / "dist" / "index.html").read_text(encoding="utf-8")
+    assert 'src="/tools/orders/assets/' in html
+    assert 'href="/tools/orders/favicon.svg"' in html
 
 
 # The 5-day cooldown in the generated .cargo/config.toml is policy, not what these tests are about: freshly published

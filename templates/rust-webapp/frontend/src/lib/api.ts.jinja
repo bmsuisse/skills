@@ -1,7 +1,9 @@
 import { client } from "./generated/client.gen";
 
+const basePath = import.meta.env.BASE_URL.slice(0, -1);
+const defaultApiUrl = basePath ? `${window.location.origin}${basePath}` : `http://${window.location.hostname}:{{ backend_port }}`;
+
 client.setConfig({
-    // the backend runs on the machine the page was loaded from (localhost, or GRANIAN_HOST's address)
-    baseUrl: import.meta.env.VITE_API_URL ?? `http://${window.location.hostname}:{{ backend_port }}`,
+    baseUrl: import.meta.env.VITE_API_URL ?? defaultApiUrl,
     credentials: "include",
 });
