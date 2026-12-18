@@ -58,9 +58,8 @@ Names carry most of the meaning, so spend time on them.
   usually the highest-value change. Find its callers first: rename them too,
   or keep the old name as a thin alias and say so, never leave the vague name
   because renaming felt risky.
-- Use the business vocabulary the team already uses, spelled in English (use
-  the English term; keep a German/French domain word only where no English
-  equivalent exists).
+- Use the business vocabulary the team already uses, always as English names
+  (translate German/French domain terms; explain them in a comment if needed).
 
 ## Functions
 
