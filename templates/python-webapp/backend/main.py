@@ -19,6 +19,9 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     await pool.close()
 
 
+# Behind a reverse proxy, preserve the request prefix and set GRANIAN_URL_PATH_PREFIX
+# to match VITE_BASE_PATH without its trailing slash. FastAPI uses it for routing and docs.
+# Redirect the bare prefix to its trailing-slash URL at the proxy.
 app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(

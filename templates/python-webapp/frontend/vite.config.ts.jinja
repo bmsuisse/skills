@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
+    // For a reverse proxy subpath, set VITE_BASE_PATH=/tools/orders/ in frontend/.env.production before building.
+    // Vite supplies the resulting BASE_URL to the router and same-origin API client.
     const { VITE_BASE_PATH } = loadEnv(mode, import.meta.dirname);
     const base = VITE_BASE_PATH?.trim() || "/";
     if (!/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(base)) {

@@ -16,6 +16,8 @@ use crate::state::AppState;
 /// The complete application: API, `/openapi.json`, CORS, request tracing and, when `frontend/dist` exists
 /// or the preview build selected by `FRONTEND_DIST` exists, the built frontend.
 pub fn router(state: AppState, settings: &Settings) -> Router {
+    // Behind a reverse proxy, redirect the bare VITE_BASE_PATH prefix to its trailing-slash URL.
+    // Strip the prefix before forwarding requests to Axum so API and static routes match.
     let (router, openapi) = api();
     // The generated client sends cookies (`credentials: "include"`), which browsers only accept from an
     // explicit origin list with mirrored (not wildcard) methods and headers.

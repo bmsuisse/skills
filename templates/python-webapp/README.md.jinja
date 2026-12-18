@@ -21,25 +21,7 @@ just backend     # FastAPI on :{{ backend_port }}
 just frontend    # Vite on :{{ frontend_port }} (run in a second terminal)
 ```
 
-## Deploy behind a reverse proxy
-
-To serve the app at `https://example.com/tools/orders/`, set
-`VITE_BASE_PATH=/tools/orders/` in `frontend/.env.production` and run
-`bun run build` from `frontend/`. Use a leading slash and path segments made of
-letters, digits, hyphens or underscores. The trailing slash is optional.
-
-Serve `frontend/dist` with the backend. Export
-`GRANIAN_URL_PATH_PREFIX=/tools/orders` when starting Granian so FastAPI routes
-requests under that prefix and its Swagger UI and ReDoc use the public OpenAPI
-URL. Configure the proxy to forward the full request path, including the prefix,
-and redirect `/tools/orders` to `/tools/orders/`.
-
-The browser loads assets and calls the API under the same HTTPS prefix. Set
-`VITE_API_URL` only if the API is published at a different URL.
-
 ## Agent preview (multiple worktrees/agents at once)
-
-The preview builds for the root URL in `frontend/dist-preview`.
 
 `just dev` hardcodes ports {{ backend_port }}/{{ frontend_port }}. If more than one worktree or
 agent might be running dev/screenshot work on this machine at the same time,
