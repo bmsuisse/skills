@@ -4,7 +4,8 @@
 # ///
 """
 PreToolUse hook: blocks PR-publish commands until a code review has run this session: /code-review,
-/bms-code-review, or a review done by the local OpenAI `codex` CLI (see below).
+/bms-code-review, alibaba/open-code-review (its `open-code-review` / `open-code-review-delegate` skills or an
+`ocr review` run), or a review done by the local OpenAI `codex` CLI (see below).
 
 Reads the hook's stdin JSON (tool_name, tool_input, transcript_path), and for Bash
 commands that publish/complete/un-draft a PR:
@@ -31,6 +32,7 @@ actual Bash tool call that runs one of
   codex exec "<prompt that mentions a code review / the bms-code-review skill, or that says "review" together
               with diff, branch, PR, pull request, changes or commit>"                 (also `codex e`)
   codex review ...                                                                   (also `codex exec review`)
+  ocr review ...                                                                     (also `ocr r`)
 
 AND that review is known to have finished (a mere start proves nothing). How that is proven depends on how it ran:
 
@@ -45,6 +47,11 @@ AND that review is known to have finished (a mere start proves nothing). How tha
     `VAR=value codex ...` prefixes, `cd`/`mkdir`/`rm` before it and an `echo` after the `&` do not matter. Claude Code
     also logs the request payload it sent (`api-request-blob` rows) which repeats the tool_use without a timestamp;
     those rows are ignored, and a copy without timestamp never replaces the real call.
+
+`ocr review` (alibaba/open-code-review) is judged by exactly these rules, with `-o/--output <file>` as its output file.
+`ocr review --preview`/`-p` only lists files, `ocr scan` audits whole files instead of the diff and
+`ocr delegate ...` only prepares a host-agent review (the `open-code-review-delegate` skill covers that), so none of
+them counts.
 
 For the two non-shell-backgrounded cases the tool result is the exit status of the WHOLE command line, so it only
 proves codex succeeded when the codex call decides that status. That holds when the codex command is the last
@@ -99,9 +106,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-# Accepts the built-in /code-review and BMS's /bms-code-review, optionally plugin-prefixed
-# ("plugin:code-review").
-CODE_REVIEW_SKILL = re.compile(r'"skill"\s*:\s*"(?:[^"]*:)?(?:bms-)?code-review(?::[^"]*)?"')
+# Accepts the built-in /code-review, BMS's /bms-code-review and alibaba/open-code-review's two skills
+# (open-code-review, open-code-review-delegate), optionally plugin-prefixed ("plugin:code-review").
+REVIEW_SKILL_NAME = r"(?:bms-code-review|code-review|open-code-review(?:-delegate)?)"
+CODE_REVIEW_SKILL = re.compile(r'"skill"\s*:\s*"(?:[^"]*:)?' + REVIEW_SKILL_NAME + r'(?::[^"]*)?"')
 
 
 HELP_FLAGS = {"-h", "--help"}
@@ -312,7 +320,24 @@ CODEX_VALUE_OPTS = {
     "-o", "--output-last-message", "--output-schema", "-a", "--ask-for-approval", "--color", "--enable",
     "--disable", "--add-dir", "--local-provider", "--base", "--commit", "--title",
 }  # fmt: skip
-CODEX_OUTPUT_OPTS = {"-o", "--output-last-message"}
+CODEX_OUTPUT_OPTS = {"-o", "--output-last-message", "--output"}  # --output: `ocr review`
+# `ocr review` options that take a separate value (alibaba/open-code-review); `-p/--preview` is a dry run.
+OCR_VALUE_OPTS = {
+    "--from", "--to", "-c", "--commit", "-b", "--background", "-B", "--background-file", "-f", "--format",
+    "--audience", "--exclude", "--repo", "--rule", "--timeout", "--concurrency", "--max-tokens",
+    "--max-tokens-budget", "--analysis-max-tokens-budget", "--effort", "--provider", "--model", "--resume",
+    "-o", "--output",
+}  # fmt: skip
+OCR_PREVIEW_FLAGS = {"-p", "--preview"}
+
+
+def is_help_or_preview_flag(arg: str) -> bool:
+    """`--preview`, `--preview=true`, `-p`, `-p=true`, `--help`, `-h`, and short clusters such as `-pv`/`-hv`: runs that only
+    print usage or list files. Fail closed: when in doubt it is not a review."""
+    name = arg.partition("=")[0]
+    if name in CODEX_HELP_FLAGS | OCR_PREVIEW_FLAGS:
+        return True
+    return bool(re.fullmatch(r"-[A-Za-z]+", name)) and bool({"p", "h"} & set(name[1:]))
 WRAPPER_COMMANDS = {"nohup", "setsid", "time", "command", "exec", "env", "timeout", "npx", "bunx"}
 SHELLS = {"bash", "sh", "zsh"}
 SHELL_PUNCT = set(";&|()\n")
@@ -393,8 +418,8 @@ def split_simple_commands(command: str) -> list[tuple[list[str], str]]:
     return out
 
 
-def parse_codex_args(args: list[str]) -> tuple[list[str], str | None]:
-    """Split codex args into positional words and the `-o` value (flags and their values are dropped)."""
+def parse_codex_args(args: list[str], value_opts: set[str] = CODEX_VALUE_OPTS) -> tuple[list[str], str | None]:
+    """Split codex/ocr args into positional words and the `-o` value (flags and their values are dropped)."""
     positional: list[str] = []
     output: str | None = None
     i = 0
@@ -407,7 +432,7 @@ def parse_codex_args(args: list[str]) -> tuple[list[str], str | None]:
                     output = value
                 elif i + 1 < len(args):
                     output = args[i + 1]
-            if not eq and name in CODEX_VALUE_OPTS:
+            if not eq and name in value_opts:
                 i += 1
         else:
             positional.append(tok)
@@ -467,7 +492,7 @@ def is_codex_review_prompt(prompt: str) -> bool:
 
 
 def codex_reviews_in_command(command: str, depth: int = 0, pipefail: bool = False) -> list[CodexReview]:
-    """The `codex exec`/`codex review` code reviews that `command` runs (not `codex --version`, not mere text)."""
+    """The `codex exec`/`codex review`/`ocr review` code reviews that `command` runs (not `--version`, not text)."""
     reviews: list[CodexReview] = []
     env: dict[str, str] = {}
     segments = split_simple_commands(command)
@@ -505,6 +530,14 @@ def codex_reviews_in_command(command: str, depth: int = 0, pipefail: bool = Fals
                 CodexReview(r.output_file, r.background or shell_background, r.status_visible and visible)
                 for r in codex_reviews_in_command(inner, depth + 1, inner_pipefail)
             )
+            continue
+        if exe == "ocr":  # alibaba/open-code-review: `ocr review` / `ocr r`, not --preview, not `ocr scan|delegate`
+            args = words[1:]
+            if any(is_help_or_preview_flag(arg) for arg in args):
+                continue
+            positional, output = parse_codex_args(args, OCR_VALUE_OPTS)
+            if positional[:1] in (["review"], ["r"]):
+                reviews.append(CodexReview(expand_path(output, env) if output else None, shell_background, visible))
             continue
         if exe != "codex":
             continue
@@ -576,7 +609,7 @@ def codex_review_ran_in(path: str) -> bool:
     try:
         with Path(path).open(errors="ignore") as fh:
             for line in fh:
-                if "codex" not in line and "tool_result" not in line and "task-notification" not in line:
+                if not any(k in line for k in ("codex", "ocr", "tool_result", "task-notification")):
                     continue
                 try:
                     scan_row(json.loads(line), calls, errors, notifications)
@@ -633,9 +666,9 @@ def scan_row(row: object, calls: dict, errors: dict[str, bool], notifications: d
 # --- Codex sessions ---------------------------------------------------------------------------------------------
 
 # `$bms-code-review` typed in Codex injects `<skill><name>plugin:bms-code-review</name>...` as a user message.
-CODEX_SKILL_MESSAGE = re.compile(r"<skill>\s*<name>(?:[^<:]*:)?(?:bms-)?code-review</name>")
+CODEX_SKILL_MESSAGE = re.compile(r"<skill>\s*<name>(?:[^<:]*:)?" + REVIEW_SKILL_NAME + "</name>")
 # Codex loads a skill the model picked itself by reading its SKILL.md in the shell.
-CODEX_SKILL_FILE = re.compile(r"skills/(?:bms-)?code-review/SKILL\.md")
+CODEX_SKILL_FILE = re.compile(r"skills/" + REVIEW_SKILL_NAME + r"/SKILL\.md")
 
 
 def is_codex_transcript(path: str) -> bool:
@@ -702,7 +735,7 @@ def codex_session_review_ran(path: str) -> bool:
     try:
         with Path(path).open(errors="ignore") as fh:
             for line in fh:
-                if not any(k in line for k in ("code-review", "code_review", "codex", "review_mode")):
+                if not any(k in line for k in ("code-review", "code_review", "codex", "ocr", "review_mode")):
                     continue
                 try:
                     row = json.loads(line)
@@ -779,11 +812,11 @@ def main() -> None:
         # a review has been accepted this session.
         if unprovable_codex_review(command) and not code_review_ran(data.get("transcript_path", "")):
             deny(
-                "Blocked before it runs: this codex code review would not count for the PR-publish gate, because the "
-                "Bash result would not show whether codex succeeded (a pipe such as `| tail`/`| tee` without "
+                "Blocked before it runs: this codex/ocr code review would not count for the PR-publish gate, because "
+                "the Bash result would not show whether the review succeeded (a pipe such as `| tail`/`| tee` without "
                 "`set -o pipefail`, a trailing `; echo`, an `|| true`, or a `&` run without `-o <file>`). Re-run it "
-                "with codex as the last command of the line (`codex exec ... < /dev/null > /tmp/review.log 2>&1`, then "
-                "read the log; always close stdin with `< /dev/null`, or codex can hang on it), or `set -o pipefail;` "
+                "with codex/ocr as the last command of the line (`codex exec ... < /dev/null > /tmp/review.log 2>&1`, "
+                "then read the log; always close stdin with `< /dev/null`, or codex can hang on it), or `set -o pipefail;` "
                 "before the pipe, or in the background with `&` and `-o <file>`."
             )
         return
@@ -795,12 +828,12 @@ def main() -> None:
         return
 
     deny(
-        "Blocked: this command publishes/completes a PR, but neither /code-review nor "
-        "/bms-code-review has been run yet in this session (directly or via a subagent), and no completed "
-        "`codex exec`/`codex review` code review was found either. Run one of them first, then retry. "
+        "Blocked: this command publishes/completes a PR, but neither /code-review, /bms-code-review nor the "
+        "open-code-review skills have been run yet in this session (directly or via a subagent), and no completed "
+        "`codex exec`/`codex review`/`ocr review` code review was found either. Run one of them first, then retry. "
         'A `codex exec` prompt is only recognised as a review when it says "code review" (or names the '
         'bms-code-review skill), or says "review" together with diff, branch, PR, pull request, changes or commit. '
-        "A codex review counts once it has finished: run it in the foreground as the last command of the line "
+        "A codex/ocr review counts once it has finished: run it in the foreground as the last command of the line "
         "(no `| tee`, `; echo` or `|| true` after it, which would hide a failure), or backgrounded with `&` "
         "and `-o <file>` so the output file proves completion (a literal path, or `$VAR` assigned earlier in the same "
         "command; the file must be non-empty and newer than the call)."
