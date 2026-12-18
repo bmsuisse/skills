@@ -109,6 +109,10 @@ Spawn only the ones the diff calls for.
 | **Backend** | Python changed | `coding-guidelines-python`, `fastapi-guideline`, `testing-strategy` | Style, typing, layering, tests exist (HTTP-level first). **Error handling:** flag every `try/except` that swallows an error (bare/broad `except`, `pass`, returning a default): it must re-raise, or log (with traceback) and carry a one-line justification of why continuing is safe. Let errors propagate to the framework's handler otherwise |
 | **Frontend** | frontend changed | `coding-guidelines-typescript`, `tanstack-best-practices`, `bms-frontend-design`, `rich-data-tables` where used | Framework idioms; **uses bmsuisse packages where appropriate** instead of hand-rolled equivalents (check `package.json` and `cross-repo-discovery`); accessibility; states (loading/empty/error). **Every HTTP request** (query or mutation) needs a loading indicator and visible error handling: prefer `@bmsuisse/ui` `AsyncBoundary` (or `LoadingState`/`ErrorState`/`InlineError`) for queries, `isPending` on submit buttons plus an error toast/`InlineError` for mutations; flag unhandled `.catch`-less `fetch`/`await` calls and ignored `isError`. If bmsui lacks what's needed, say so (upgrade `@bmsuisse/ui` first, else file an issue there) |
 
+**English only** (every subagent that reads code): code and comments are English, never anything else. Flag, as
+*Should fix*, any added or changed identifier, comment, docstring, log/error message or commit message that is not in
+English. Only user-facing strings that go through translations may be in another language.
+
 **Pointless tests** (Backend and Frontend subagents, plus anyone reading a changed test file): per `testing-strategy`
 ("Not everything requires tests"), a committed test must cover at least ~100 lines of real code, a complex algorithm,
 or a real user interaction in e2e. Flag, as *Should fix* (delete it), a new test that only re-asserts what the code
