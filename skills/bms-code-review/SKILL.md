@@ -180,10 +180,13 @@ nohup codex exec -C <worktree> -s read-only -o /tmp/codex-review.md "Use the bms
 # ... then wait for /tmp/codex-review.md to be non-empty and read it
 ```
 
-`codex review --base origin/<default branch>` works as well. Write the real base into the prompt
-(`git symbolic-ref --short refs/remotes/origin/HEAD`: `origin/dev` in repos whose default is `dev`); a wrong base
-reviews the wrong diff. In a repo with a git submodule (e.g. `database/`) the parent diff only shows the pointer
-bump, so tell codex to also review `git -C <submodule> diff origin/<its default branch>...HEAD`.
+For a native Codex second opinion, run `codex review --base origin/dev < /dev/null` in the worktree,
+substituting the actual base ref. Use `git symbolic-ref --short refs/remotes/origin/HEAD` to find the repo's
+default branch. The native `--base` invocation takes the branch ref alone. Use `codex exec` as shown above
+when you need to invoke this skill, give custom instructions for the branch review, or save the final message
+with `-o`. Put the actual base ref in the `codex exec` prompt. In a repo with a git submodule (e.g. `database/`)
+the parent diff only shows the pointer bump, so also tell `codex exec` to review
+`git -C <submodule> diff origin/<its default branch>...HEAD`.
 
 Caveats, because the gate only sees the exit status of the whole Bash command:
 
@@ -194,10 +197,11 @@ Caveats, because the gate only sees the exit status of the whole Bash command:
   `codex review | cat`, `codex exec ... | tee out.md`, `codex exec ...; echo done` and
   `codex exec ... || true` exit 0 even when codex failed, so they do **not** count (a pipe is fine with
   `set -o pipefail` earlier in the command; `cd x && codex exec ...` and `codex exec ... && echo ok` are fine).
-  Use `-o <file>` and read the file instead of piping the output.
+  To save output, use `codex exec -o <file>` for the final message or redirect the foreground `codex review`
+  command to a log file.
   The gate's PreToolUse hook denies such a command before it runs, so the review is not spent for nothing.
-- A run backgrounded with `&` (also `run_in_background` combined with `&`) counts only through its `-o`
-  file, which must be non-empty and newer than the call; without `-o` it never counts.
+- For a shell-backgrounded run (`&`), use `codex exec -o <file>`. The gate checks that the file is non-empty
+  and newer than the call. Run native `codex review` in the foreground.
 - A prompt kept in a variable works when the variable is assigned in the same command
   (`P="Use the bms-code-review skill ..."; codex exec "$P"`).
  The prompt must mention a code review
