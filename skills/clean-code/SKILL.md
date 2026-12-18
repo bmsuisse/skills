@@ -35,6 +35,10 @@ style lives in `code-comments`. This skill covers what holds in every language.
    not exist. Remove dead code, unused params, and speculative features.
 4. **Leave it a little better, and no wider.** Clean what you touch; don't
    rewrite what you were not asked to change.
+5. **Code and comments in English. Never anything else.** Identifiers,
+   comments, docstrings, log and error messages, commit messages: English only,
+   whatever language the requirements or the user speak. Only user-facing
+   strings go through translations.
 
 ## Naming
 
@@ -54,8 +58,9 @@ Names carry most of the meaning, so spend time on them.
   usually the highest-value change. Find its callers first: rename them too,
   or keep the old name as a thin alias and say so, never leave the vague name
   because renaming felt risky.
-- Use the business vocabulary the team already uses, in the language the
-  codebase already uses.
+- Use the business vocabulary the team already uses, spelled in English (use
+  the English term; keep a German/French domain word only where no English
+  equivalent exists).
 
 ## Functions
 
