@@ -42,6 +42,8 @@ example, the proxy forwards `/tools/orders/health` to `/health`. Set
 
 ## Agent preview (multiple worktrees/agents at once)
 
+The preview builds for the root URL in `frontend/dist-preview`.
+
 `just dev` uses fixed ports ({{ backend_port }}/{{ frontend_port }}). `just agent-preview` builds the frontend and serves
 it from the backend on a port the OS picks (`BACKEND_PORT=0`); the log prints the URL. Pass `BACKEND_PORT=<n>` to pin it.
 It runs on this worktree's own database (see Tests), so parallel previews never share data.

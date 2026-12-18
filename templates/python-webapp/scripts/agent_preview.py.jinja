@@ -96,12 +96,20 @@ def cmd_start(args: argparse.Namespace) -> None:
             return
         state_path.unlink()  # stale -- process died without cleanup
 
-    dist_dir = REPO_ROOT / "frontend" / "dist"
+    dist_name = "dist-preview"
+    dist_dir = REPO_ROOT / "frontend" / dist_name
     if args.rebuild or not dist_dir.exists():
         print("Building frontend (bun run build)...")
-        result = subprocess.run(["bun", "run", "build"], cwd=REPO_ROOT / "frontend", check=False)
-        if result.returncode != 0:
-            sys.exit(result.returncode)
+        try:
+            subprocess.run(
+                ["bun", "run", "vite", "build", "--outDir", dist_name],
+                cwd=REPO_ROOT / "frontend",
+                env={**os.environ, "VITE_BASE_PATH": "/", "VITE_API_URL": "/"},
+                check=True,
+            )
+            subprocess.run(["bun", "run", "tsrs", "-b"], cwd=REPO_ROOT / "frontend", check=True)
+        except subprocess.CalledProcessError as exc:
+            sys.exit(exc.returncode)
     else:
         print(f"Reusing existing build at {dist_dir} (pass --rebuild to force a fresh one).")
 
@@ -110,7 +118,7 @@ def cmd_start(args: argparse.Namespace) -> None:
 
     env = os.environ.copy()
     env.update(db_env)
-    env["BACKEND_PORT"] = str(port)
+    env.update(BACKEND_PORT=str(port), FRONTEND_DIST=dist_name, GRANIAN_URL_PATH_PREFIX="")
 
     log_path = Path(f"/tmp/{PROJECT_SLUG}-agent-preview-{db_name}.log")
     log_file = log_path.open("w")

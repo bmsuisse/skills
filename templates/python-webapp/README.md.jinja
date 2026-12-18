@@ -39,6 +39,8 @@ The browser loads assets and calls the API under the same HTTPS prefix. Set
 
 ## Agent preview (multiple worktrees/agents at once)
 
+The preview builds for the root URL in `frontend/dist-preview`.
+
 `just dev` hardcodes ports {{ backend_port }}/{{ frontend_port }}. If more than one worktree or
 agent might be running dev/screenshot work on this machine at the same time,
 use `just agent-preview` instead — it provisions its own pgdevkit-scoped
