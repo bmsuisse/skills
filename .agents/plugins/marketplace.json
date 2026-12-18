@@ -15,6 +15,7 @@
         "./skills/deslop",
         "./skills/fastapi-guideline",
         "./skills/init-app-stack",
+        "./skills/monorepo",
         "./skills/fastapi-azure-auth",
         "./skills/bmsapp-native",
         "./skills/playwright-python",
