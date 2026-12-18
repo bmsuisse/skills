@@ -2,15 +2,26 @@ import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 
-export default defineConfig({
-    plugins: [TanStackRouterVite({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
-    resolve: {
-        alias: {
-            "@": path.resolve(import.meta.dirname, "./src"),
+export default defineConfig(({ mode }) => {
+    // For a reverse proxy subpath, set VITE_BASE_PATH=/tools/orders/ in frontend/.env.production before building.
+    // Vite supplies the resulting BASE_URL to the router and same-origin API client.
+    const { VITE_BASE_PATH } = loadEnv(mode, import.meta.dirname);
+    const base = VITE_BASE_PATH?.trim() || "/";
+    if (!/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(base)) {
+        throw new Error("VITE_BASE_PATH must be a URL path such as /tools/orders/.");
+    }
+
+    return {
+        base: base.endsWith("/") ? base : `${base}/`,
+        plugins: [TanStackRouterVite({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
+        resolve: {
+            alias: {
+                "@": path.resolve(import.meta.dirname, "./src"),
+            },
         },
-    },
-    // GRANIAN_HOST (also read by the granian CLI) moves the dev server to a LAN address, e.g. a remote dev box
-    server: { host: process.env.GRANIAN_HOST, port: {{ frontend_port }} },
+        // GRANIAN_HOST (also read by the granian CLI) moves the dev server to a LAN address, e.g. a remote dev box
+        server: { host: process.env.GRANIAN_HOST, port: {{ frontend_port }} },
+    };
 });

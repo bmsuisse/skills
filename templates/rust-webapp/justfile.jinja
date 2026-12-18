@@ -38,8 +38,8 @@ dev:
 # another dev server or another worktree's data. Prints the URL ("listening on ...").
 agent-preview:
     uvx --from bmsdna-devtools bdt translate
-    cd frontend && bun run build
-    DATABASE_URL="$(just test-db-url)" BACKEND_PORT=${BACKEND_PORT:-0} cargo run
+    cd frontend && VITE_BASE_PATH=/ VITE_API_URL=/ bun run vite build --outDir dist-preview && bun run tsrs -b
+    FRONTEND_DIST=dist-preview DATABASE_URL="$(just test-db-url)" BACKEND_PORT=${BACKEND_PORT:-0} cargo run
 
 # DATABASE_URL of this worktree's own Postgres database (project + git branch): pgdevkit starts the shared test
 # container if needed, creates the database and applies database/ to it

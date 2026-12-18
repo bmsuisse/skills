@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +19,9 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
     await pool.close()
 
 
+# Behind a reverse proxy, preserve the request prefix and set GRANIAN_URL_PATH_PREFIX
+# to match VITE_BASE_PATH without its trailing slash. FastAPI uses it for routing and docs.
+# Redirect the bare prefix to its trailing-slash URL at the proxy.
 app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
@@ -42,10 +46,7 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok", db=row is not None and row[0] == 1)
 
 
-# Mounted last so the routes above always match first -- serves `bun run
-# build`'s output for `just agent-preview` (single process, one port). Not
-# present during normal `just dev`, since Vite serves the frontend then and
-# frontend/dist won't exist yet.
-_frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+# Mounted last so the API routes always match first.
+_frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / os.environ.get("FRONTEND_DIST", "dist")
 if _frontend_dist.exists():
     app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="frontend")
