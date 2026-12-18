@@ -405,7 +405,7 @@ def test_denies_codex_review_in_a_non_bash_tool(tmp_path: Path) -> None:
 def test_denies_failed_foreground_codex_review_that_left_an_output_file(tmp_path: Path) -> None:
     out = tmp_path / "report.md"
     out.write_text("## partial output of a run that then failed\n")
-    command = f"codex review -o {out} --base main"
+    command = f'codex exec -o {out} "{REVIEW_PROMPT}"'
     transcript = transcript_rows(
         tmp_path,
         bash_call(command, timestamp="2020-01-01T00:00:00Z"),
@@ -543,7 +543,7 @@ def test_malformed_transcript_lines_do_not_break_the_check(tmp_path: Path) -> No
     assert_denied(run_hook(path))
 
 
-# --- pre-flight: an unprovable codex review is blocked before it runs, not at publish time ----------------------
+# --- review commands can run before the gate has completion evidence --------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -557,8 +557,8 @@ def test_malformed_transcript_lines_do_not_break_the_check(tmp_path: Path) -> No
         f'nohup codex exec "{REVIEW_PROMPT}" > /tmp/codex.log 2>&1 &',
     ],
 )
-def test_preflight_denies_codex_review_that_could_never_count(tmp_path: Path, command: str) -> None:
-    assert_denied(run_hook(transcript_rows(tmp_path), command))
+def test_allows_running_reviews_even_when_the_exit_status_would_be_masked(tmp_path: Path, command: str) -> None:
+    assert run_hook(transcript_rows(tmp_path), command) is None
 
 
 @pytest.mark.parametrize(
@@ -573,13 +573,50 @@ def test_preflight_denies_codex_review_that_could_never_count(tmp_path: Path, co
         "ls | tail",
     ],
 )
-def test_preflight_allows_provable_or_unrelated_commands(tmp_path: Path, command: str) -> None:
+def test_allows_provable_or_unrelated_commands(tmp_path: Path, command: str) -> None:
     assert run_hook(transcript_rows(tmp_path), command) is None
 
 
-def test_preflight_allows_once_a_review_was_already_accepted(tmp_path: Path) -> None:
-    path = transcript_rows(tmp_path, bash_call("codex review"), bash_result())
-    assert run_hook(path, "codex review | tail -40") is None
+@pytest.mark.parametrize("background", [False, True])
+def test_documented_invocations_count_after_completion(tmp_path: Path, background: bool) -> None:
+    skill = HOOK.parents[1] / "skills/bms-code-review/SKILL.md"
+    section = skill.read_text().split("## Running it through codex\n", 1)[1]
+    examples = section.split("```bash\n", 1)[1].split("```", 1)[0].strip().split("\n\n")
+    out = tmp_path / "review.md"
+    command = examples[background].split("\n", 1)[1].replace("/tmp/codex-review.md", str(out))
+    call = bash_call(command, timestamp="2020-01-01T00:00:00Z")
+    assert run_hook(transcript_rows(tmp_path), command=command) is None
+    if background:
+        transcript = transcript_rows(tmp_path, call, bash_result(text="started"))
+        assert_denied(run_hook(transcript))
+        out.write_text("No findings.\n")
+    else:
+        assert_denied(run_hook(transcript_rows(tmp_path, call, bash_result(is_error=True))))
+        transcript = transcript_rows(tmp_path, call, bash_result())
+    assert run_hook(transcript) is None
+
+
+@pytest.mark.parametrize("subcommand", ["exec", "exec review"])
+def test_masked_exit_status_counts_with_a_fresh_readable_final_message(tmp_path: Path, subcommand: str) -> None:
+    out = tmp_path / "review.md"
+    target = f'"{REVIEW_PROMPT}"' if subcommand == "exec" else "--base main"
+    command = f"codex {subcommand} -o {out} {target} | tee /tmp/review.log"
+    call = bash_call(command, timestamp="2020-01-01T00:00:00Z")
+    transcript = transcript_rows(tmp_path, call, bash_result())
+    assert_denied(run_hook(transcript))
+    out.write_bytes(b"\xff")
+    assert_denied(run_hook(transcript))
+    out.write_text("No findings.\n")
+    assert run_hook(transcript) is None
+    assert_denied(run_hook(transcript_rows(tmp_path, call, bash_result(is_error=True))))
+
+
+def test_unsupported_native_review_output_flag_does_not_count(tmp_path: Path) -> None:
+    out = tmp_path / "review.md"
+    out.write_text("Unrelated report.\n")
+    command = f"codex review --base main -o {out} | cat"
+    call = bash_call(command, timestamp="2020-01-01T00:00:00Z")
+    assert_denied(run_hook(transcript_rows(tmp_path, call, bash_result())))
 
 
 # --- sessions run in Codex ---------------------------------------------------------------------------------------
@@ -638,6 +675,14 @@ def test_codex_denies_a_failed_read_of_the_review_skill_file(tmp_path: Path) -> 
 def test_codex_allows_after_the_builtin_review_mode(tmp_path: Path) -> None:
     row = {"type": "event_msg", "payload": {"type": "exited_review_mode"}}
     assert run_hook(codex_rollout(tmp_path, row)) is None
+
+
+def test_codex_allows_after_current_builtin_review_mode_returns_a_result(tmp_path: Path) -> None:
+    item = {"type": "ExitedReviewMode", "review_output": {"findings": [], "overall_explanation": "No findings."}}
+    row = {"type": "event_msg", "payload": {"type": "item_completed", "item": item}}
+    assert run_hook(codex_rollout(tmp_path, row)) is None
+    item["review_output"] = None
+    assert_denied(run_hook(codex_rollout(tmp_path, row)))
 
 
 def test_codex_allows_after_a_finished_nested_codex_review(tmp_path: Path) -> None:

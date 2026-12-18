@@ -39,32 +39,31 @@ AND that review is known to have finished (a mere start proves nothing). How tha
   - in the background of the shell (`nohup codex exec ... -o out.md < /dev/null > log 2>&1 &`; the tool_result only says
     "started"): ONLY the `-o <file>` output file counts. It must exist, be non-empty and be newer than the call's
     transcript timestamp (codex writes it when the review is done). Without `-o`, or without a valid timestamp on
-    the call, such a run cannot be proven finished and does not count. An `-o` file never rescues a foreground
-    or run_in_background call: a failed run can leave a partial file behind.
+    the call, such a run cannot be proven finished and does not count.
     The `-o` path may be a literal or use `$VAR`/`${VAR}` assigned earlier in the same command (`S=/x; ... -o $S/r.md`);
     `VAR=value codex ...` prefixes, `cd`/`mkdir`/`rm` before it and an `echo` after the `&` do not matter. Claude Code
     also logs the request payload it sent (`api-request-blob` rows) which repeats the tool_use without a timestamp;
     those rows are ignored, and a copy without timestamp never replaces the real call.
 
-For the two non-shell-backgrounded cases the tool result is the exit status of the WHOLE command line, so it only
-proves codex succeeded when the codex call decides that status. That holds when the codex command is the last
-command of the line (`cd x && codex exec ...`, `codex exec ... && echo ok`, `echo p | codex exec -`, a trailing `;`) and
-fails when something can mask it, so the run is conservatively NOT accepted:
+For the two non-shell-backgrounded cases the tool result reflects the whole command line. A successful result
+proves Codex succeeded when the Codex call determines that status (`cd x && codex exec ...`,
+`codex exec ... && echo ok`, `echo p | codex exec -`, or a trailing `;`). The exit status can be masked by:
 
   - a pipeline after codex without `set -o pipefail` earlier in the command (`codex review | cat`,
     `codex exec ... | tee out.md`; the status is the last command's). With pipefail it is accepted;
   - another command after a `;` or newline (`codex exec ...; echo done`);
   - an `||` in the same and/or list (`codex exec ... || true`, `a || codex exec ...`).
 
-For such runs use `-o` plus `&`, or drop the tail. Because they can never count, the hook also denies them up
-front, when the codex review command itself is about to run (unless a review was already accepted this session),
-so the review is not spent for nothing. The prompt of `codex exec` may come from a variable assigned
-earlier in the same command (`P="...code review..."; codex exec "$P"`); unresolved variables do not count.
+If a wrapper can mask the exit status, accept a fresh, readable `codex exec -o <file>` final message after the
+shell command succeeds or the background tool reports completion. A reported failure still does not count.
+Review commands can run freely. The hook checks for completion when publishing. A prompt variable can be assigned
+earlier in the command (`P="...code review..."; codex exec "$P"`); unresolved variables do not count.
 
 Codex sessions (transcript = a Codex rollout, whose first row is `session_meta`) use the same publish-command check but
 their own evidence, since Codex has no Skill tool and logs shell commands as `CommandExecution` events. A review
 counts when the rollout shows an explicitly invoked `$bms-code-review`/`$code-review` skill (a `<skill>` message), a
-shell command that read that skill's SKILL.md (cat, sed, ...), a finished Codex `/review` (`exited_review_mode`), or a
+shell command that read that skill's SKILL.md (cat, sed, ...), a finished Codex `/review` (`ExitedReviewMode` or
+the legacy `exited_review_mode` event), or a
 `codex exec`/`codex review` code review run from the session's shell that exited 0 (same rules as above).
 
 Promotion PRs are exempt: a PR whose source AND target are both in {dev, test, main} only moves code that was
@@ -352,13 +351,32 @@ def strip_heredocs(command: str) -> str:
     return "\n".join(out)
 
 
+def join_continued_lines(command: str) -> str:
+    """Remove shell line continuations while preserving escapes and single-quoted text."""
+    parts: list[str] = []
+    quote = ""
+    chars = iter(command)
+    for char in chars:
+        if char == "\\" and quote != "'":
+            escaped = next(chars, "")
+            if escaped != "\n":
+                parts.extend((char, escaped))
+            continue
+        if char == quote:
+            quote = ""
+        elif not quote and char in {"'", '"'}:
+            quote = char
+        parts.append(char)
+    return "".join(parts)
+
+
 def split_simple_commands(command: str) -> list[tuple[list[str], str]]:
     """Split a shell command line into (words, connector) pairs, e.g. (["codex", "exec", ...], "&").
 
     The connector is what follows the command: ";" (also a newline), "&", "&&", "||", "|", "|&" or "" (end).
     Redirections are dropped; parentheses are ignored.
     """
-    lexer = shlex.shlex(strip_heredocs(command), posix=True, punctuation_chars=";&|()\n")
+    lexer = shlex.shlex(join_continued_lines(strip_heredocs(command)), posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     try:
@@ -532,7 +550,8 @@ def codex_reviews_in_command(command: str, depth: int = 0, pipefail: bool = Fals
                     continue
                 sub = "review"
         if sub == "review":
-            reviews.append(CodexReview(expand_path(output, env) if output else None, shell_background, visible))
+            output_path = expand_path(output, env) if output and positional[0] in {"exec", "e"} else None
+            reviews.append(CodexReview(output_path, shell_background, visible))
     return reviews
 
 
@@ -549,23 +568,25 @@ def output_file_written(path: str, cwd: str, started: float | None) -> bool:
         return False
     full = Path(path) if Path(path).is_absolute() else Path(cwd) / path
     try:
-        st = full.stat()
-    except (OSError, ValueError):  # ValueError: embedded NUL byte
+        if not full.is_file() or full.stat().st_mtime < started:
+            return False
+        return bool(full.read_text().strip())
+    except (OSError, ValueError):  # includes invalid paths and undecodable output
         return False
-    return st.st_size > 0 and st.st_mtime >= started
 
 
 def review_finished(
     review: CodexReview, run_in_background: bool, notification: str | None, is_error: bool | None, cwd: str,
     started: float | None,
 ) -> bool:  # fmt: skip
-    if review.background:  # `... &`: the tool_result says nothing about the review, only its output file does
+    if review.background:  # `... &`: only the final message file proves completion
         return review.output_file is not None and output_file_written(review.output_file, cwd, started)
-    if not review.status_visible:  # `codex review | cat`, `codex exec ...; echo done`: the result may hide a failure
+    completed = notification == "completed" if run_in_background else is_error is False
+    if not completed:
         return False
-    if run_in_background:
-        return notification == "completed"
-    return is_error is False  # ran in the foreground and exited 0
+    return review.status_visible or (
+        review.output_file is not None and output_file_written(review.output_file, cwd, started)
+    )
 
 
 def codex_review_ran_in(path: str) -> bool:
@@ -685,6 +706,8 @@ def codex_row_shows_review(row: dict) -> bool:
     item = payload.get("item")
     if not (row.get("type") == "event_msg" and kind == "item_completed" and isinstance(item, dict)):
         return False
+    if item.get("type") == "ExitedReviewMode":
+        return bool(item.get("review_output"))
     if item.get("type") != "CommandExecution" or item.get("exit_code") != 0:
         return False
     command = shell_command_of(item.get("command"))
@@ -699,10 +722,11 @@ def codex_row_shows_review(row: dict) -> bool:
 
 
 def codex_session_review_ran(path: str) -> bool:
+    markers = ("code-review", "code_review", "codex", "review_mode", "ExitedReviewMode")
     try:
         with Path(path).open(errors="ignore") as fh:
             for line in fh:
-                if not any(k in line for k in ("code-review", "code_review", "codex", "review_mode")):
+                if not any(marker in line for marker in markers):
                     continue
                 try:
                     row = json.loads(line)
@@ -755,14 +779,6 @@ def deny(reason: str) -> None:
     sys.exit(0)
 
 
-def unprovable_codex_review(command: str) -> bool:
-    """True when `command` runs a codex code review whose completion the gate could never verify later."""
-    return any(
-        review.output_file is None if review.background else not review.status_visible
-        for review in codex_reviews_in_command(command)
-    )
-
-
 def main() -> None:
     try:
         data = json.load(sys.stdin)
@@ -774,18 +790,6 @@ def main() -> None:
 
     command = data.get("tool_input", {}).get("command", "")
     if not publishes_pr(command):
-        # Catch a codex review that could never count (`codex review | tail`, `codex exec ...; echo done`, `... &`
-        # without `-o`) before it runs, instead of at publish time when the review is already spent. Harmless once
-        # a review has been accepted this session.
-        if unprovable_codex_review(command) and not code_review_ran(data.get("transcript_path", "")):
-            deny(
-                "Blocked before it runs: this codex code review would not count for the PR-publish gate, because the "
-                "Bash result would not show whether codex succeeded (a pipe such as `| tail`/`| tee` without "
-                "`set -o pipefail`, a trailing `; echo`, an `|| true`, or a `&` run without `-o <file>`). Re-run it "
-                "with codex as the last command of the line (`codex exec ... < /dev/null > /tmp/review.log 2>&1`, then "
-                "read the log; always close stdin with `< /dev/null`, or codex can hang on it), or `set -o pipefail;` "
-                "before the pipe, or in the background with `&` and `-o <file>`."
-            )
         return
 
     if code_review_ran(data.get("transcript_path", "")):
@@ -800,10 +804,9 @@ def main() -> None:
         "`codex exec`/`codex review` code review was found either. Run one of them first, then retry. "
         'A `codex exec` prompt is only recognised as a review when it says "code review" (or names the '
         'bms-code-review skill), or says "review" together with diff, branch, PR, pull request, changes or commit. '
-        "A codex review counts once it has finished: run it in the foreground as the last command of the line "
-        "(no `| tee`, `; echo` or `|| true` after it, which would hide a failure), or backgrounded with `&` "
-        "and `-o <file>` so the output file proves completion (a literal path, or `$VAR` assigned earlier in the same "
-        "command; the file must be non-empty and newer than the call)."
+        "A Codex review counts when its successful exit is visible or a completed shell command has a fresh, "
+        "readable final message from `codex exec -o <file>`. For pipes, use `set -o pipefail` to preserve the exit "
+        "status. For shell-backgrounded runs (`&`), use `codex exec -o <file>` and wait for the report."
     )
 
 

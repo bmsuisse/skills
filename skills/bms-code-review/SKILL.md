@@ -165,39 +165,34 @@ failure_scenario is dropped. No praise, no restating the diff.
 
 ## Running it through codex
 
-A second opinion from a different agent: the local OpenAI `codex` CLI can run this
-skill (it finds `bms-code-review` in `~/.agents/skills`). The PR-publish gate accepts
-a codex review that ran in this session and **finished**:
+Use `codex exec` to invoke this skill from the CLI. Replace `/path/to/worktree`
+and `origin/dev` with the worktree path and review base. The PR-publish gate
+accepts a completed run from the current session.
 
 ```bash
-# foreground: counts once the command exits 0, so keep codex the LAST command of the line
-codex exec -C <worktree> -s read-only --skip-git-repo-check \
-  "Use the bms-code-review skill (full mode, --full) on the diff against origin/<default branch>. Review only: do not modify files or commit." < /dev/null
+# Foreground
+codex exec -C /path/to/worktree -s read-only \
+  'Use the $bms-code-review skill in --full mode on the diff against origin/dev. Review only.' < /dev/null
 
-# background (long reviews): ALWAYS pass -o and end the command with `&`; the output file is the
-# proof that it finished (a failed run can leave partial output, but only `&` runs are judged by it)
-nohup codex exec -C <worktree> -s read-only -o /tmp/codex-review.md "Use the bms-code-review skill (--full) on ..." < /dev/null > /tmp/codex-review.log 2>&1 &
-# ... then wait for /tmp/codex-review.md to be non-empty and read it
+# Background
+nohup codex exec -C /path/to/worktree -s read-only -o /tmp/codex-review.md \
+  'Use the $bms-code-review skill in --full mode on the diff against origin/dev. Review only.' \
+  < /dev/null > /tmp/codex-review.log 2>&1 &
 ```
 
-`codex review --base origin/<default branch>` works as well. Write the real base into the prompt
-(`git symbolic-ref --short refs/remotes/origin/HEAD`: `origin/dev` in repos whose default is `dev`); a wrong base
-reviews the wrong diff. In a repo with a git submodule (e.g. `database/`) the parent diff only shows the pointer
-bump, so tell codex to also review `git -C <submodule> diff origin/<its default branch>...HEAD`.
+Use `git symbolic-ref --short refs/remotes/origin/HEAD` to find the repo's default branch.
+For a changed submodule (e.g. `database/`), include its diff in the review prompt too.
 
-Caveats, because the gate only sees the exit status of the whole Bash command:
+The gate checks completion when publishing:
 
 - Always close stdin (`< /dev/null`): an agent shell's stdin is an open pipe, not a TTY, and `codex exec` can
   wait on it forever (`nohup` does not help). A review whose log only says `Reading additional input from stdin...`
   and shows no CPU is hung, not slow: kill it and re-run with `< /dev/null`.
-- A foreground run must not be piped or followed by anything that can hide a failure:
-  `codex review | cat`, `codex exec ... | tee out.md`, `codex exec ...; echo done` and
-  `codex exec ... || true` exit 0 even when codex failed, so they do **not** count (a pipe is fine with
-  `set -o pipefail` earlier in the command; `cd x && codex exec ...` and `codex exec ... && echo ok` are fine).
-  Use `-o <file>` and read the file instead of piping the output.
-  The gate's PreToolUse hook denies such a command before it runs, so the review is not spent for nothing.
-- A run backgrounded with `&` (also `run_in_background` combined with `&`) counts only through its `-o`
-  file, which must be non-empty and newer than the call; without `-o` it never counts.
+- For a foreground run, keep the Codex exit status visible. Use `set -o pipefail` before piping to `tee`.
+  If a wrapper masks the exit status, `codex exec -o <file>` lets the gate verify completion from the final
+  message after the shell command succeeds.
+- For a shell-backgrounded run (`&`), use `codex exec -o <file>`. Wait for the final message and read it.
+  The gate checks that the file is readable, non-empty, and newer than the call.
 - A prompt kept in a variable works when the variable is assigned in the same command
   (`P="Use the bms-code-review skill ..."; codex exec "$P"`).
  The prompt must mention a code review
