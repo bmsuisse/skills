@@ -35,7 +35,9 @@ Under Codex, dispatch agents from their card in `references/codex-agents/<name>.
 3b. **Tests first.** For a task with a plan (or a bug fix from an issue), dispatch the `bms-test-writer` agent (foreground) with the task, the plan and the layer(s): it writes contract tests from the acceptance criteria and contract, without seeing the implementation, and checks they fail for the right reason. Resolve every ambiguity it lists, commit the tests (`test: contract tests`), push. Details, skip rules and the change-request protocol: `references/blind-tests.md`.
 4. **Implement** the task. Don't edit the contract tests (or their fixtures/config) to get green; if one looks wrong, post a change request instead. Keep comments at a fix site short — don't inline
    lengthy explanations of a bug or how it was resolved in source code comments.
-   Once a step is done, commit&push. Commit early, commit often.
+   Once a step is done, commit&push. Commit early, commit often. The draft PR (plan, commits, comments) is the only
+   state that survives the session: when you stop before step 9, leave a `Status` comment (done / next / open
+   questions) so `catch-up` can resume the work without the session.
    see `references/unrelated-bugs.md` if you spot a bug outside the current task's scope.
 5. **Review (mid-work).** Run `/bms-code-review --quick` (or, where it isn't available, `/code-review low`) on the diff after a meaningful chunk and address findings. Cheap, but it only catches the most obvious issues — it is not the pre-publish review.
 6. **Test.** Run the contract tests plus a relevant subset of the rest (not the full suite — that's CI's
