@@ -9,7 +9,7 @@ description: Resume old work from open draft PRs and issues. Use for "catch up",
 A task's state lives in its **draft PR** (branch, commits, plan and review comments) and its **issue** (findings,
 decisions, `Taken by`), not in a session. Catch-up rebuilds the context from those and continues `dev-workflow` at the
 first step that is not done. `--resume` is fine when it works, but never rely on it: a PR without a plan is the bug
-(step 6). Answer in the user's language.
+(step 6).
 
 Modes: **one item** ("finish PR N": steps 2, 3, 5) or **sweep** ("go through everything open": all steps).
 
