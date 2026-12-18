@@ -1,7 +1,7 @@
 ---
 name: catch-up
 plugin: dev-workflow
-description: Resume old work from open draft PRs and issues, not from old sessions. Use for "catch up", "finish PR N", "what is still open".
+description: Resume old work from open draft PRs and issues. Use for "catch up", "finish PR N", "what is still open".
 ---
 
 # Catch-up
