@@ -165,28 +165,23 @@ failure_scenario is dropped. No praise, no restating the diff.
 
 ## Running it through codex
 
-A second opinion from a different agent: the local OpenAI `codex` CLI can run this
-skill (it finds `bms-code-review` in `~/.agents/skills`). The PR-publish gate accepts
-a codex review that ran in this session and **finished**:
+Use `codex exec` to invoke this skill from the CLI. Replace `/path/to/worktree`
+and `origin/dev` with the worktree path and review base. The PR-publish gate
+accepts a completed run from the current session.
 
 ```bash
-# foreground: counts once the command exits 0, so keep codex the LAST command of the line
-codex exec -C <worktree> -s read-only --skip-git-repo-check \
-  "Use the bms-code-review skill (full mode, --full) on the diff against origin/<default branch>. Review only: do not modify files or commit." < /dev/null
+# Foreground
+codex exec -C /path/to/worktree -s read-only \
+  'Use the $bms-code-review skill in --full mode on the diff against origin/dev. Review only.' < /dev/null
 
-# background (long reviews): ALWAYS pass -o and end the command with `&`; the output file is the
-# proof that it finished (a failed run can leave partial output, but only `&` runs are judged by it)
-nohup codex exec -C <worktree> -s read-only -o /tmp/codex-review.md "Use the bms-code-review skill (--full) on ..." < /dev/null > /tmp/codex-review.log 2>&1 &
-# ... then wait for /tmp/codex-review.md to be non-empty and read it
+# Background
+nohup codex exec -C /path/to/worktree -s read-only -o /tmp/codex-review.md \
+  'Use the $bms-code-review skill in --full mode on the diff against origin/dev. Review only.' \
+  < /dev/null > /tmp/codex-review.log 2>&1 &
 ```
 
-For a native Codex second opinion, run `codex review --base origin/dev < /dev/null` in the worktree,
-substituting the actual base ref. Use `git symbolic-ref --short refs/remotes/origin/HEAD` to find the repo's
-default branch. The native `--base` invocation takes the branch ref alone. Use `codex exec` as shown above
-when you need to invoke this skill, give custom instructions for the branch review, or save the final message
-with `-o`. Put the actual base ref in the `codex exec` prompt. In a repo with a git submodule (e.g. `database/`)
-the parent diff only shows the pointer bump, so also tell `codex exec` to review
-`git -C <submodule> diff origin/<its default branch>...HEAD`.
+Use `git symbolic-ref --short refs/remotes/origin/HEAD` to find the repo's default branch.
+For a changed submodule (e.g. `database/`), include its diff in the review prompt too.
 
 Caveats, because the gate only sees the exit status of the whole Bash command:
 
@@ -194,14 +189,13 @@ Caveats, because the gate only sees the exit status of the whole Bash command:
   wait on it forever (`nohup` does not help). A review whose log only says `Reading additional input from stdin...`
   and shows no CPU is hung, not slow: kill it and re-run with `< /dev/null`.
 - A foreground run must not be piped or followed by anything that can hide a failure:
-  `codex review | cat`, `codex exec ... | tee out.md`, `codex exec ...; echo done` and
+  `codex exec ... | tee out.md`, `codex exec ...; echo done` and
   `codex exec ... || true` exit 0 even when codex failed, so they do **not** count (a pipe is fine with
   `set -o pipefail` earlier in the command; `cd x && codex exec ...` and `codex exec ... && echo ok` are fine).
-  To save output, use `codex exec -o <file>` for the final message or redirect the foreground `codex review`
-  command to a log file.
+  Use `-o <file>` to save the final message.
   The gate's PreToolUse hook denies such a command before it runs, so the review is not spent for nothing.
 - For a shell-backgrounded run (`&`), use `codex exec -o <file>`. The gate checks that the file is non-empty
-  and newer than the call. Run native `codex review` in the foreground.
+  and newer than the call.
 - A prompt kept in a variable works when the variable is assigned in the same command
   (`P="Use the bms-code-review skill ..."; codex exec "$P"`).
  The prompt must mention a code review

@@ -405,7 +405,7 @@ def test_denies_codex_review_in_a_non_bash_tool(tmp_path: Path) -> None:
 def test_denies_failed_foreground_codex_review_that_left_an_output_file(tmp_path: Path) -> None:
     out = tmp_path / "report.md"
     out.write_text("## partial output of a run that then failed\n")
-    command = f'codex exec -o {out} "{REVIEW_PROMPT}"'
+    command = f"codex review -o {out} --base main"
     transcript = transcript_rows(
         tmp_path,
         bash_call(command, timestamp="2020-01-01T00:00:00Z"),

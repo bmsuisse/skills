@@ -56,8 +56,7 @@ fails when something can mask it, so the run is conservatively NOT accepted:
   - another command after a `;` or newline (`codex exec ...; echo done`);
   - an `||` in the same and/or list (`codex exec ... || true`, `a || codex exec ...`).
 
-For shell-backgrounded runs use `codex exec -o <file>` plus `&`. For foreground runs drop the tail.
-Because runs that hide the exit status can never count, the hook also denies them up
+For such runs use `-o` plus `&`, or drop the tail. Because they can never count, the hook also denies them up
 front, when the codex review command itself is about to run (unless a review was already accepted this session),
 so the review is not spent for nothing. The prompt of `codex exec` may come from a variable assigned
 earlier in the same command (`P="...code review..."; codex exec "$P"`); unresolved variables do not count.
@@ -785,7 +784,7 @@ def main() -> None:
                 "`set -o pipefail`, a trailing `; echo`, an `|| true`, or a `&` run without `-o <file>`). Re-run it "
                 "with codex as the last command of the line (`codex exec ... < /dev/null > /tmp/review.log 2>&1`, then "
                 "read the log; always close stdin with `< /dev/null`, or codex can hang on it), or `set -o pipefail;` "
-                "before the pipe, or use `codex exec -o <file>` with `&` in the background."
+                "before the pipe, or in the background with `&` and `-o <file>`."
             )
         return
 
@@ -802,8 +801,8 @@ def main() -> None:
         'A `codex exec` prompt is only recognised as a review when it says "code review" (or names the '
         'bms-code-review skill), or says "review" together with diff, branch, PR, pull request, changes or commit. '
         "A codex review counts once it has finished: run it in the foreground as the last command of the line "
-        "(no `| tee`, `; echo` or `|| true` after it, which would hide a failure), or use `codex exec -o <file>` "
-        "with `&` so the output file proves completion (a literal path, or `$VAR` assigned earlier in the same "
+        "(no `| tee`, `; echo` or `|| true` after it, which would hide a failure), or backgrounded with `&` "
+        "and `-o <file>` so the output file proves completion (a literal path, or `$VAR` assigned earlier in the same "
         "command; the file must be non-empty and newer than the call)."
     )
 
