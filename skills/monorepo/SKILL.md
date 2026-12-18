@@ -1,27 +1,27 @@
 ---
 name: monorepo
-description: Build or extract reusable feature modules in BMS uv and Bun monorepos using the OneSales and Portal pattern.
+description: Build or extract reusable full-stack feature modules in uv and Bun monorepos.
 ---
 
-# BMS monorepos
+# Monorepos with reusable modules
 
-Use one uv and Bun workspace per product. Find its root from `[tool.uv.workspace]`, `package.json` workspaces, and the `justfile`. Install from there with the repo's `just install` and keep one lockfile per package manager.
+Use one workspace root for uv and Bun, with one lockfile per package manager. Each Python or frontend member declares its direct dependencies. Link local packages with `{ workspace = true }` in `[tool.uv.sources]` and `workspace:*` in Bun. Import frontend modules by package name through their public `exports`.
 
-## Boundaries
+## Ownership and dependencies
 
-- `apps/<app>/` owns the deployable shell, composition, app settings, branding, and adapters for app-specific services.
-- `modules/<feature>/` owns a reusable feature. Put its backend and frontend in workspace members as needed, with its tests, API client, translations, and database objects alongside the owning code where applicable.
-- `core/` (OneSales) or `packages/` (Portal) holds shared infrastructure and contracts, such as identity dependencies, host interfaces, and UI registries.
+- `apps/<app>/` owns the deployable app, module selection and wiring, app settings, and adapters to app-specific services.
+- `modules/<feature>/` owns the feature's backend, frontend, API client, and tests as needed. Keep its schema and migrations, infrastructure, translations, and documentation with the module when it owns them. Each app includes the resources for the modules it enables.
+- `packages/` or `core/` holds shared infrastructure and contracts, such as identity dependencies and UI extension points.
 
-Apps import the modules they select and the shared foundation. The foundation has no app or feature dependencies. Modules use the foundation and stay independent of app code, including shell aliases and generated shell clients. OneSales permits explicit module dependencies declared in `[tool.onesales.module].depends` and `LAYERS.toml`. Portal prohibits sibling module imports. For host-specific behavior, let the app supply an adapter through a typed port, dependency override, or registry.
+Apps depend on their selected modules and shared packages. Modules use shared contracts and receive app-specific implementations through interfaces, dependency injection, or registries. Imports from modules into apps and from shared packages into features violate this direction. Enforce the boundaries with lint rules or architecture tests. Declare any allowed module-to-module dependencies explicitly and keep them acyclic.
 
-## Add or extract a module
+## Compose and verify
 
-1. Give each member its own manifest and direct dependencies. Register it in the workspace if the existing globs do not cover it. Use `{ workspace = true }` in `[tool.uv.sources]` and `workspace:*` in Bun. Expose frontend entry points through package `exports` and import by package name.
-2. Compose it explicitly in each consuming app. Mount its FastAPI router and wire its lifecycle, required adapters, and frontend routes or contributions through the shell. Generate a module client from its own OpenAPI schema when it has a frontend API. Preserve existing URLs, page keys, and persisted identifiers during extraction.
-3. Keep import guards, CI selection, and deployment packaging aware of the new member. Check that the deployable app includes the selected backend packages and their runtime assets. Run backend tests per member, frontend checks for the module, and a composition or smoke check in the consuming app.
+1. Register the package in the workspace. In each consuming app, mount its API router and UI routes and wire its auth, lifecycle, and adapters. Use the app's identity and access checks on module routes. For optional modules, run slow startup work in the background and gate the feature until it is ready.
+2. Generate a frontend client from the module's own OpenAPI schema when needed. Preserve existing URLs and persisted identifiers when extracting a feature.
+3. Update CI and deployment packaging to include the selected modules and their runtime assets. Run tests per member and verify the composed feature through a consuming app.
 
-## Reference implementations
+## PostgreSQL with pgdevkit
 
-- **OneSales.** Start in `onesales/docs/agents/modules.md` and `new-opco.md` in the same directory. Use `modules/route-planning` for a full-stack module and `apps/template` for app composition. The shell composes `Module` descriptors and frontend host adapters. Update the module map, layer declarations, and CI path config. Register the module's `database/` in each consuming app's `[tool.pgdevkit].database_dirs` when present. Run `just architecture-check-strict`, `just test-module <name>`, and the relevant app checks. [OneSales repository](https://dev.azure.com/bmeurope/BMS%20%E2%80%93%20MyPage/_git/OneSales)
-- **Portal.** Start in `docs/module-contract.md` and `modules/tracktrace`. Require `Depends(portal_core.current_user)` on the module router. The shell supplies the session check, mounts the router, and registers lifespan and status in `apps/portal/backend/application.py`. Start connections and migrations in the background and report `unavailable` until ready. The frontend merges lazy pages through `@portal/app-kit` and gates them by module status. Add backend packages to `apps/portal/backend/deployment/artifact_layout.json` and enforce boundaries with Ruff and Biome. [Portal repository](https://dev.azure.com/bmeurope/BMS%20-%20Data/_git/Portal)
+- For one database assembled from several modules, list the shared, selected module, and app `database/` folders in the app's `[tool.pgdevkit].database_dirs`, with shared definitions first. Include the corresponding migrations in that database's deployment. Keep one owner per database object. [Composing database folders](https://github.com/bmsuisse/pgdevkit/blob/main/docs/database-layout.md#several-folders-and-alter-files)
+- For separate databases in the same monorepo, give each database its own pgdevkit project configuration with a distinct `[tool.pgdevkit].name` and the folders for that database. Run `pgdb testdb` from the corresponding project directory to provision isolated test databases per project and worktree. [Test database isolation](https://github.com/bmsuisse/pgdevkit#pgdb-testdb)
