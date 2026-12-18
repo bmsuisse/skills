@@ -61,9 +61,8 @@ bdt pr abandon --pr-id N --reason "Superseded by <link>"
 Per approved **finish** item (one agent each; `agent-coordinator` if they touch the same files):
 
 1. `bdt issue take N`. A recent claim by someone else: stop and ask.
-2. Worktree: `bdt worktree <branch> --base <branch>` (starts from `origin/<branch>`). If the branch already exists
-   locally, `bdt worktree` refuses: use the worktree `inspect` showed (it may hold unpushed work), else
-   `git worktree add .worktrees/<name> <branch>` after `git pull`. Then `bdt pull`; push with `git push -u origin HEAD:<branch>`.
+2. Worktree: `bdt worktree <branch> --base <branch>`. If the branch already exists locally, use that one and
+   continue there (`git pull` first). Push with `git push -u origin HEAD:<branch>`.
 3. Resume `dev-workflow` at the first step without evidence; don't redo done ones:
 
    | Evidence | Continue at |
