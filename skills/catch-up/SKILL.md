@@ -8,8 +8,8 @@ description: Resume old work from draft PRs and open issues, never from old sess
 
 The state of a task lives in its **draft PR** (branch, commits, plan comment, review comments) and its **issue**
 (findings, decisions, `Taken by`), not in a session. Catch-up rebuilds the context from those two and continues
-`dev-workflow` at the first step that is not done yet. Never `--resume` an old session; a missing plan in the PR is
-the bug to fix (step 6), not a reason to dig for the session.
+`dev-workflow` at the first step that is not done yet. Resuming the old session (`--resume`) is fine when it works,
+but never needed and often doesn't: don't depend on it, and a missing plan in the PR is the bug to fix (step 6).
 
 Two modes: **one item** ("finish PR N", "do issue N": steps 2, 3, 5) and **sweep** ("go through everything open":
 all steps). Answer in the user's language.
