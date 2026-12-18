@@ -32,10 +32,9 @@ unpushed worktree commit counts as part of its PR; the worktree is the state.
 
 State only, no guessing from the title:
 
-- **PR**: description, plan and review comments (GitHub `gh pr view N --comments`; Azure DevOps `az repos pr show --id N`
-  plus the threads via `az devops invoke --area git --resource pullRequestThreads`), commits
-  (`git log origin/<target>..origin/<branch>`), `bdt pr info --pr-id N --json` (build, `merge`, `conflicts`,
-  `target_behind`, closed issues).
+- **PR**: `bdt pr show --pr-id N` (description, plan / `Status` / review comments, commits; `bdt` 1.18.0+, update with
+  `uv tool upgrade bmsdna-devtools`), `bdt pr info --pr-id N --json` (build, `merge`, `conflicts`, `target_behind`,
+  closed issues).
 - **Issue**: `bdt issue show N --json`: newest decisions, open questions, tags, `Taken by` (who, when), linked PRs.
 
 From 4 items up, dispatch one read-only subagent per item (or batch of 3) with the repo, the number and this step;
