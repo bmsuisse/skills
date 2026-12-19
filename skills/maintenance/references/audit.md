@@ -6,6 +6,10 @@ Rule for this mode: see "never lock" in [SKILL.md](../SKILL.md).
 non-member projects like `tests_e2e/`, and bun has no workspaces in most repos. Needs network. Do `bump` first
 (`bun update` unblocks fixes that `bun audit fix` reports as "blocked by range").
 
+**Shortcut:** `bdt deps fix` (devtools >= 1.19) does the in-range part for uv, bun and Cargo with one command per repo:
+`bdt deps fix --dry-run --base dev`, then `bdt deps fix --pr --base dev` for one auto-complete PR (label `test-full`).
+It never crosses a major; everything it lists as `remaining` (warnings on stderr, exit 1) is the rest of this page.
+
 ```bash
 bun audit [--audit-level=high] [--json]
 uv audit [--no-dev] [--output-format json]    # experimental (warns); audits all groups; --no-group <g> narrows
@@ -19,6 +23,7 @@ uv lists a GHSA and its PYSEC alias as two findings: count them once. With dozen
 bun audit fix --dry-run                 # check it for downgrades; then for real. Bumps exact pins: that is the fix, list them in the PR
 bun audit fix --latest                  # only for what remains; rewrites package.json, treat as a major bump, never apply a downgrade
 uv lock --upgrade-package <pkg> && uv sync
+cargo update <pkg>@<locked> --precise <fixed>   # Rust; a fix in another semver-compatible range needs `cargo add pkg@X` first
 ```
 
 - bun "blocked by a dependent's range": bump the parent (all `@tiptap/*` together, `@hey-api/*`, `mermaid`...), then re-run.
