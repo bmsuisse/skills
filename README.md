@@ -125,6 +125,7 @@ Add to `~/.claude/settings.json` to install all plugins:
 | `caveman@bmsuisse-skills`          | Ultra-compressed caveman communication mode (~75% token reduction)        |
 | `azure-deploy@bmsuisse-skills`     | Azure deployments via azd/terraform/az with validation and RBAC checks    |
 | `azure-diagnostics@bmsuisse-skills`| Azure production diagnostics via AppLens, Monitor, and resource health    |
+| `nanolize@bmsuisse-skills`         | Rewrite a repo to much less code, verified by behavior checks (NVlabs; needs its CLI) |
 
 Then run these commands in Claude Code to apply the configuration:
 
@@ -143,6 +144,7 @@ Then run these commands in Claude Code to apply the configuration:
 /plugin install caveman@bmsuisse-skills
 /plugin install azure-deploy@bmsuisse-skills
 /plugin install azure-diagnostics@bmsuisse-skills
+/plugin install nanolize@bmsuisse-skills
 
 # After any config change, reload without restarting
 /reload-plugins
@@ -206,6 +208,7 @@ Each plugin bundles a curated set of skills:
 | `caveman`          | caveman, caveman-review, caveman-commit, caveman-help *(from JuliusBrussee/caveman)*                                                                                                         | Token-efficient communication     |
 | `azure-deploy`     | azure-deploy *(from microsoft/azure-skills)*                                                                                                                                                 | Azure deployments                 |
 | `azure-diagnostics`| azure-diagnostics *(from microsoft/azure-skills)*                                                                                                                                           | Azure production diagnostics      |
+| `nanolize`         | nanolize, nanolize-run, nanolize-product, simplify-code *(from NVlabs/nanolize)* | Code-size reduction |
 
 ---
 

@@ -247,6 +247,14 @@
       }
     },
     {
+      "name": "nanolize",
+      "description": "Rewrite a repository to much less code, verified against frozen behavior checks (from NVlabs/nanolize). Needs the CLI: uv tool install --python 3.12 git+https://github.com/NVlabs/nanolize.git",
+      "source": {
+        "source": "github",
+        "repo": "NVlabs/nanolize"
+      }
+    },
+    {
       "name": "writing",
       "description": "Writing skills: Documentation, technical writing, and content creation",
       "source": "./",
