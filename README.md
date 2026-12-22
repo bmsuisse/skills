@@ -121,7 +121,7 @@ Add to `~/.claude/settings.json` to install all plugins:
 | `databricks@bmsuisse-skills`       | Databricks CLI, Spark Connect, Fabricks (framework skills as dependency)  |
 | `sql@bmsuisse-skills`              | SQL style + tuning, dimensional modeling, DuckDB, pgdevkit (dependency)   |
 | `writing@bmsuisse-skills`          | Scientific and academic writing revision                                  |
-| `bms@bmsuisse-skills`              | `/bms` router; installs `coding`, `ui`, `sql`, `databricks` as dependencies |
+| `bms@bmsuisse-skills`              | `/bms` router; installs `coding`, `ui`, `sql`, `databricks`, `nanolize` as dependencies |
 | `caveman@bmsuisse-skills`          | Ultra-compressed caveman communication mode (~75% token reduction)        |
 | `azure-deploy@bmsuisse-skills`     | Azure deployments via azd/terraform/az with validation and RBAC checks    |
 | `azure-diagnostics@bmsuisse-skills`| Azure production diagnostics via AppLens, Monitor, and resource health    |
@@ -204,7 +204,7 @@ Each plugin bundles a curated set of skills:
 | `databricks`       | databricks-cli, spark-connect, databricks-sql-autotuner, fabricks-glossary, fabricks-sql-analyzer, fabricks-devops-issues(-resolver); depends on `fabricks` (fabricks-framework/fabricks) | Databricks & Fabricks |
 | `sql`              | coding-guidelines-sql, sql-optimization, data-modeling-dimensional, duckdb; depends on `pgdevkit` (bmsuisse/pgdevkit) | SQL & databases |
 | `writing`          | remove-ai-writing, scientific-revision                                                                                                                                                       | Writing & docs                    |
-| `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks` | All BMSuisse standards via `/bms` |
+| `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks`, `nanolize` | All BMSuisse standards via `/bms` |
 | `caveman`          | caveman, caveman-review, caveman-commit, caveman-help *(from JuliusBrussee/caveman)*                                                                                                         | Token-efficient communication     |
 | `azure-deploy`     | azure-deploy *(from microsoft/azure-skills)*                                                                                                                                                 | Azure deployments                 |
 | `azure-diagnostics`| azure-diagnostics *(from microsoft/azure-skills)*                                                                                                                                           | Azure production diagnostics      |
