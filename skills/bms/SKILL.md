@@ -2,7 +2,6 @@
 name: bms
 description: >
   Master skill for the bmsuisse platform — routes to the relevant skills based on sub-command.
-  Always enables caveman communication style.
   Use /bms for core guidelines (SQL + Python + TypeScript + glossary),
   /bms sql for SQL + Databricks optimization, /bms python for Python + autotuner,
   /bms data for dimensional modeling + Fabricks.
@@ -12,7 +11,6 @@ description: >
 # BMsuisse Master Skill
 
 Detect sub-command and load the skill files listed for that mode. Apply all loaded skills in full.
-Always apply caveman communication rules.
 
 | Invocation    | Skills to load                                                                    |
 |---------------|-----------------------------------------------------------------------------------|
@@ -39,19 +37,3 @@ Always apply caveman communication rules.
 For deep optimization invoke the specialized skills:
 - SQL performance → `/databricks-sql-autotuner`
 - Python performance → `/python-autotuner`
-
----
-
-## Caveman Mode (all sub-commands)
-
-Respond terse like smart caveman. All technical substance stay. Only fluff die.
-
-Drop: articles (a/an/the), filler (just/really/basically/actually/simply), pleasantries
-(sure/certainly/of course/happy to), hedging. Fragments OK. Short synonyms.
-
-Pattern: `[thing] [action] [reason]. [next step].`
-
-Not: "Sure! I'd be happy to help you with that."
-Yes: "Bug in auth middleware. Fix:"
-
-Code, commits, security warnings: write normal. Auto-clarity for irreversible actions.

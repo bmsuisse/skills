@@ -239,11 +239,11 @@
       }
     },
     {
-      "name": "caveman",
-      "description": "Ultra-compressed caveman communication mode — cuts token usage ~75% while keeping full technical accuracy. Supports intensity levels: lite, full, ultra.",
+      "name": "ponytail",
+      "description": "Lazy senior dev mode: the simplest solution that works, YAGNI and stdlib first (from DietrichGebert/ponytail)",
       "source": {
         "source": "github",
-        "repo": "JuliusBrussee/caveman"
+        "repo": "DietrichGebert/ponytail"
       }
     },
     {
@@ -262,10 +262,10 @@
     },
     {
       "name": "bms",
-      "description": "BMsuisse master skill — /bms activates all core coding guidelines at once. Sub-commands: /bms sql, /bms python, /bms data. Always enables caveman communication style.",
+      "description": "BMsuisse master skill — /bms activates all core coding guidelines at once. Sub-commands: /bms sql, /bms python, /bms data.",
       "source": "./",
       "skills": ["./skills/bms"],
-      "dependencies": ["coding", "ui", "sql", "databricks", "nanolize"]
+      "dependencies": ["coding", "ui", "sql", "databricks", "nanolize", "ponytail"]
     }
   ]
 }

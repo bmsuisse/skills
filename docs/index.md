@@ -39,8 +39,9 @@ Skills are grouped into **plugins** by domain:
 | `sql` | SQL style and tuning, dimensional modeling, DuckDB, pgdevkit |
 | `ui` | Frontend: bmsui/datagrid, BMS design, TanStack, TypeScript guidelines, data tables, design/QA review |
 | `writing` | Remove AI slop, scientific revision |
-| `bms` | `/bms` router, installs coding, ui, sql and databricks |
-| `caveman` | Ultra-compressed communication (~75% fewer tokens) |
+| `bms` | `/bms` router, installs coding, ui, sql, databricks, nanolize and ponytail |
+| `ponytail` | Lazy senior dev mode: simplest solution that works |
+| `nanolize` | Rewrite a repo to much less code, verified by checks |
 | `azure-deploy` | Azure deployments via azd / terraform |
 | `azure-diagnostics` | Azure production diagnostics |
 
@@ -59,19 +60,3 @@ The `coding` and `bms` plugins ship with **PreToolUse hooks** that silently rewr
 | `npx foo` | `bun x foo` |
 
 No config needed — hooks activate automatically when a plugin is installed.
-
-## Highly recommended: Caveman mode
-
-We highly recommend **[Caveman](https://github.com/JuliusBrussee/caveman)** by **[Julius Brussee](https://github.com/JuliusBrussee)**. It cuts token usage ~75% by having the agent communicate in ultra-compressed style while keeping full technical accuracy. Less noise, faster responses, lower cost.
-
-```json
-"caveman@bmsuisse-skills": true
-```
-
-Or install directly:
-
-```bash
-bun x skills add https://github.com/JuliusBrussee/caveman
-```
-
-> Full credit to **[Julius Brussee](https://github.com/JuliusBrussee)** for creating and maintaining Caveman. Outstanding work.

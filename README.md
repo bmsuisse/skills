@@ -22,7 +22,7 @@
 | [aiochannel-python](./skills/aiochannel-python/) | Correct patterns for channel-based asyncio concurrency in Python using the aiochannel library. Use this skill wheneve… |
 | [autoresearch](./skills/autoresearch/) | Autonomous iterative optimization loop for Python, SQL, ML, and Spark/Databricks. Define a measurable goal; the skill… |
 | [azure-cost](./skills/azure-cost/) | Query, analyze, and reduce Azure spending via the Cost Management REST API and Azure CLI. Covers cost breakdowns by s… |
-| [bms](./skills/bms/) | Master skill for the bmsuisse platform — routes to the relevant skills based on sub-command. Always enables caveman c… |
+| [bms](./skills/bms/) | Master skill for the bmsuisse platform — routes to the relevant skills based on sub-command. |
 | [bms-code-review](./skills/bms-code-review/) | BMS code review that fans out one focused subagent per concern (architecture, duplication, security, correctness, age… |
 | [bms-frontend-design](./skills/bms-frontend-design/) | The BMS visual identity for internal web apps, built on the shared `@bmsuisse/ui` (sidebar/nav, form, dialog, and oth… |
 | [bms-plan-review](./skills/bms-plan-review/) | Review an implementation plan before any code is written: checks it against BMS conventions and the existing skills (… |
@@ -106,7 +106,7 @@ Add to `~/.claude/settings.json` to install all plugins:
     "sql@bmsuisse-skills": true,
     "writing@bmsuisse-skills": true,
     "ui@bmsuisse-skills": true,
-    "caveman@bmsuisse-skills": true,
+    "ponytail@bmsuisse-skills": true,
     "azure-deploy@bmsuisse-skills": true,
     "azure-diagnostics@bmsuisse-skills": true
   }
@@ -121,8 +121,8 @@ Add to `~/.claude/settings.json` to install all plugins:
 | `databricks@bmsuisse-skills`       | Databricks CLI, Spark Connect, Fabricks (framework skills as dependency)  |
 | `sql@bmsuisse-skills`              | SQL style + tuning, dimensional modeling, DuckDB, pgdevkit (dependency)   |
 | `writing@bmsuisse-skills`          | Scientific and academic writing revision                                  |
-| `bms@bmsuisse-skills`              | `/bms` router; installs `coding`, `ui`, `sql`, `databricks`, `nanolize` as dependencies |
-| `caveman@bmsuisse-skills`          | Ultra-compressed caveman communication mode (~75% token reduction)        |
+| `bms@bmsuisse-skills`              | `/bms` router; installs `coding`, `ui`, `sql`, `databricks`, `nanolize`, `ponytail` as dependencies |
+| `ponytail@bmsuisse-skills`         | Lazy senior dev mode: simplest solution that works (DietrichGebert)       |
 | `azure-deploy@bmsuisse-skills`     | Azure deployments via azd/terraform/az with validation and RBAC checks    |
 | `azure-diagnostics@bmsuisse-skills`| Azure production diagnostics via AppLens, Monitor, and resource health    |
 | `nanolize@bmsuisse-skills`         | Rewrite a repo to much less code, verified by behavior checks (NVlabs; needs its CLI) |
@@ -141,7 +141,7 @@ Then run these commands in Claude Code to apply the configuration:
 /plugin install sql@bmsuisse-skills
 /plugin install writing@bmsuisse-skills
 /plugin install bms@bmsuisse-skills
-/plugin install caveman@bmsuisse-skills
+/plugin install ponytail@bmsuisse-skills
 /plugin install azure-deploy@bmsuisse-skills
 /plugin install azure-diagnostics@bmsuisse-skills
 /plugin install nanolize@bmsuisse-skills
@@ -204,8 +204,8 @@ Each plugin bundles a curated set of skills:
 | `databricks`       | databricks-cli, spark-connect, databricks-sql-autotuner, fabricks-glossary, fabricks-sql-analyzer, fabricks-devops-issues(-resolver); depends on `fabricks` (fabricks-framework/fabricks) | Databricks & Fabricks |
 | `sql`              | coding-guidelines-sql, sql-optimization, data-modeling-dimensional, duckdb; depends on `pgdevkit` (bmsuisse/pgdevkit) | SQL & databases |
 | `writing`          | remove-ai-writing, scientific-revision                                                                                                                                                       | Writing & docs                    |
-| `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks`, `nanolize` | All BMSuisse standards via `/bms` |
-| `caveman`          | caveman, caveman-review, caveman-commit, caveman-help *(from JuliusBrussee/caveman)*                                                                                                         | Token-efficient communication     |
+| `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks`, `nanolize`, `ponytail` | All BMSuisse standards via `/bms` |
+| `ponytail`         | ponytail, ponytail-review, … *(from DietrichGebert/ponytail)* | Less over-engineering |
 | `azure-deploy`     | azure-deploy *(from microsoft/azure-skills)*                                                                                                                                                 | Azure deployments                 |
 | `azure-diagnostics`| azure-diagnostics *(from microsoft/azure-skills)*                                                                                                                                           | Azure production diagnostics      |
 | `nanolize`         | nanolize, nanolize-run, nanolize-product, simplify-code *(from NVlabs/nanolize)* | Code-size reduction |
@@ -223,24 +223,6 @@ codex plugin add coding@bmsuisse-skills
 
 Skills carry over, and so do the `dev-workflow` hooks (PR-publish gate, worktree-only edits): trust them once in `/hooks` inside `codex`. Not carried over: the command-remapping hooks, the agent files (Codex follows generated dispatch cards in `skills/dev-workflow/references/codex-agents/` instead) and the `bdt-status` mod. See `docs/installation.md`.
 `.agents/plugins/marketplace.json` is generated from `.claude-plugin/marketplace.json`: after changing the Claude marketplace or an `agents/*.md` file run `node scripts/sync-codex.mjs`, CI fails when the generated files differ.
-
-### Highly recommended: Caveman mode
-
-We highly recommend **[Caveman](https://github.com/JuliusBrussee/caveman)** by **[Julius Brussee](https://github.com/JuliusBrussee)**. It cuts token usage ~75% by having the agent respond in ultra-compressed style while keeping full technical accuracy. Less noise, faster, cheaper.
-
-```bash
-bun x skills add https://github.com/JuliusBrussee/caveman
-```
-
-Or via the marketplace:
-
-```json
-"caveman@bmsuisse-skills": true
-```
-
-Full credit to Julius for creating and maintaining this — outstanding contribution to the community.
-
----
 
 ### skills CLI
 
@@ -290,7 +272,7 @@ Start a new session and ask your agent something that should trigger the skill.
 
 ## BMS Master Skill
 
-`/bms` is a master skill that activates the full bmsuisse coding context in one command. It routes to the relevant sub-skills based on a sub-command and always enables caveman communication style.
+`/bms` is a master skill that activates the full bmsuisse coding context in one command. It routes to the relevant sub-skills based on a sub-command.
 
 ### Sub-commands
 
@@ -319,7 +301,7 @@ For deep optimization work, chain with the specialized skills:
   │           sql-optimization/SKILL.md
   │           fabricks-glossary/SKILL.md
   │
-  └─ applies all rules + caveman mode → "BMS SQL active."
+  └─ applies all rules → "BMS SQL active."
 ```
 
 The helper script at `skills/bms/scripts/load_skills.py` concatenates the relevant `SKILL.md` files and prints them as combined content. Each sub-skill remains the single source of truth — no duplication.
