@@ -172,7 +172,9 @@ def scan(command: str) -> tuple[bool, bool, bool]:
 
 def first_time_in_session(session_id: str) -> bool:
     """True only for the first call with this session id; later calls find the marker and return False."""
-    marker_dir = Path(tempfile.gettempdir()) / f"ban-handwired-ci-watch-{os.getuid()}"
+    # no getuid on Windows, where the temp dir is already per user
+    uid = getattr(os, "getuid", lambda: 0)()
+    marker_dir = Path(tempfile.gettempdir()) / f"ban-handwired-ci-watch-{uid}"
     marker_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
         os.close(os.open(marker_dir / hashlib.sha256(session_id.encode()).hexdigest(), os.O_CREAT | os.O_EXCL))
