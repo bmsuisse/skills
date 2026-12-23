@@ -4,10 +4,9 @@
     {
       "id": 1,
       "prompt": "/bms\n\nWhat are the key SQL naming conventions I should follow on this platform?",
-      "expected_output": "Terse caveman-style response covering: lowercase snake_case, singular names, _sk/_bk/_key suffixes, is_ prefix for booleans, nr for number, English only",
+      "expected_output": "Response covering: lowercase snake_case, singular names, _sk/_bk/_key suffixes, is_ prefix for booleans, nr for number, English only",
       "files": [],
       "expectations": [
-        "Response is terse — no pleasantries, no hedging, no articles where avoidable",
         "Mentions snake_case and lowercase",
         "Mentions singular naming (sales_order not sales_orders)",
         "Mentions _sk for surrogate keys in fact tables",
@@ -26,8 +25,7 @@
         "Does NOT wrap in a CTE just to filter row_number",
         "Uses row_number() over (partition by customer_nr order by order_date desc) = 1",
         "All keywords and identifiers are lowercase",
-        "Meaningful table alias (not single letters like 'a')",
-        "Response is terse and caveman-style"
+        "Meaningful table alias (not single letters like 'a')"
       ]
     },
     {
@@ -39,8 +37,7 @@
         "Does not include 'from __future__ import annotations' (unnecessary on Python 3.14)",
         "Function has explicit parameter type annotation (list[str])",
         "Function has explicit return type annotation (list[str])",
-        "No 'Any' type used",
-        "Response is terse and caveman-style"
+        "No 'Any' type used"
       ]
     },
     {
@@ -54,8 +51,7 @@
         "Mentions gold/core/dim/ for the conformed dimension with __identity",
         "Mentions __valid_from and __valid_to columns",
         "Mentions __is_current flag",
-        "Mentions __identity as surrogate key provided by framework",
-        "Response is terse and caveman-style"
+        "Mentions __identity as surrogate key provided by framework"
       ]
     },
     {

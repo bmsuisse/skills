@@ -27,7 +27,7 @@ The plugin approach installs skills directly into Claude Code and keeps them up 
     "ui@bmsuisse-skills": true,
     "writing@bmsuisse-skills": true,
     "bms@bmsuisse-skills": true,
-    "caveman@bmsuisse-skills": true
+    "ponytail@bmsuisse-skills": true
   }
 }
 ```
@@ -60,8 +60,9 @@ Skills are now active. Type `/` to see available slash commands.
 | `sql` | SQL guidelines/tuning, dimensional modeling, DuckDB, pgdevkit | SQL & databases |
 | `ui` | bmsui, bms-frontend-design, tanstack-best-practices, TypeScript guidelines, rich-data-tables, design-review | Frontend work |
 | `writing` | remove-ai-writing, scientific-revision | Writing & docs |
-| `bms` | `/bms` router (depends on coding, ui, sql, databricks) | All standards via `/bms` |
-| `caveman` | caveman, caveman-review, caveman-commit | Token-efficient comms |
+| `bms` | `/bms` router (depends on coding, ui, sql, databricks, nanolize, ponytail) | All standards via `/bms` |
+| `ponytail` | ponytail, ponytail-review | Less over-engineering |
+| `nanolize` | nanolize (needs its CLI) | Code-size reduction |
 | `azure-deploy` | azure-deploy | Azure deployments |
 | `bdt-status` | (a Claude Code *mod*, no skills; needs Claude Code ≥ 2.1.287 and `bdt` ≥ 0.30.0, ≥ 0.46.0 to list several PRs) shows one row per open PR of the branch, e.g. `PR #69 feat: mod ✗ failing · closes #68` (title cut at 50 characters), above the prompt, from `bdt pr info --json --all` | Seeing the PRs, their issues and the build state without leaving the session |
 | `azure-diagnostics` | azure-diagnostics | Azure diagnostics |

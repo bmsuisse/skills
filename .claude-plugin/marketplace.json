@@ -239,11 +239,61 @@
       }
     },
     {
-      "name": "caveman",
-      "description": "Ultra-compressed caveman communication mode — cuts token usage ~75% while keeping full technical accuracy. Supports intensity levels: lite, full, ultra.",
+      "name": "ponytail",
+      "description": "Lazy senior dev mode: the simplest solution that works, YAGNI and stdlib first (from DietrichGebert/ponytail, runs on bun)",
+      "source": "./plugins/ponytail",
+      "skills": [
+        "./skills/ponytail",
+        "./skills/ponytail-audit",
+        "./skills/ponytail-debt",
+        "./skills/ponytail-gain",
+        "./skills/ponytail-help",
+        "./skills/ponytail-review",
+        "./skills/ponytail-task-to-pr"
+      ],
+      "hooks": {
+        "SessionStart": [
+          {
+            "matcher": "startup|resume|clear|compact",
+            "hooks": [
+              {
+                "type": "command",
+                "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-activate.js\"",
+                "timeout": 15
+              }
+            ]
+          }
+        ],
+        "SubagentStart": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-subagent.js\"",
+                "timeout": 15
+              }
+            ]
+          }
+        ],
+        "UserPromptSubmit": [
+          {
+            "hooks": [
+              {
+                "type": "command",
+                "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-mode-tracker.js\"",
+                "timeout": 15
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nanolize",
+      "description": "Rewrite a repository to much less code, verified against frozen behavior checks (from NVlabs/nanolize). Needs the CLI: uv tool install --python 3.12 git+https://github.com/NVlabs/nanolize.git",
       "source": {
         "source": "github",
-        "repo": "JuliusBrussee/caveman"
+        "repo": "NVlabs/nanolize"
       }
     },
     {
@@ -254,10 +304,10 @@
     },
     {
       "name": "bms",
-      "description": "BMsuisse master skill — /bms activates all core coding guidelines at once. Sub-commands: /bms sql, /bms python, /bms data. Always enables caveman communication style.",
+      "description": "BMsuisse master skill — /bms activates all core coding guidelines at once. Sub-commands: /bms sql, /bms python, /bms data.",
       "source": "./",
       "skills": ["./skills/bms"],
-      "dependencies": ["coding", "ui", "sql", "databricks"]
+      "dependencies": ["coding", "ui", "sql", "databricks", "nanolize", "ponytail"]
     }
   ]
 }
