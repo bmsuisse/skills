@@ -1,0 +1,19 @@
+---
+name: Check Paseo plugins
+on:
+  pull_request:
+    paths: [paseo/**, .github/workflows/paseo-plugins.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: paseo/bdt-status
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run typecheck
+      - run: bun test tests

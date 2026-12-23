@@ -105,6 +105,23 @@ Codex only runs plugin hooks you have reviewed. After installing `dev-workflow`,
 
 In a Codex session the PR-publish gate accepts as review: an explicit `$bms-code-review` / `$code-review` skill, a shell command that read that skill's `SKILL.md`, a finished Codex `/review`, or a finished `codex exec` / `codex review` code review (same rules as for Claude Code).
 
+## Paseo — plugin
+
+[Paseo](https://paseo.sh) plugins live under `paseo/`. They install straight from this repo, with no build step:
+
+```bash
+paseo plugin install git:bmsuisse/skills:paseo/bdt-status
+paseo plugin update bdt-status          # later, to pull the latest main
+```
+
+Paseo asks you to trust the plugin: its server part runs unsandboxed on the daemon host. The daemon must allow plugins: if `paseo plugin ls` shows `disabled` and `paseo plugin reload bdt-status` answers "Plugins are globally disabled", turn plugins on in the daemon's settings first.
+
+| Plugin | What it does | Needs |
+|---|---|---|
+| `bdt-status` | Same as the `bdt-status` Claude Code mod: one pill per open PR of the workspace's branch above the agent's composer, e.g. `PR #69 feat: mod · ✗ failing`, plus one per linked work item, each opening the link | Paseo ≥ 0.21.6, `bdt` on the daemon's `PATH` (≥ 0.46.0 for several PRs) |
+
+To work on a plugin, install it from your checkout (`paseo plugin install ./paseo/bdt-status`), then `paseo plugin reload bdt-status` after a change. `bun install && bun run typecheck && bun test tests` in the plugin folder is what CI runs.
+
 ## skills CLI — Cursor, Copilot, Codex, others
 
 ### Prerequisites
