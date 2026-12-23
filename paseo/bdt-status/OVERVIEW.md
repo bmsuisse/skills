@@ -14,6 +14,7 @@ finishes a turn. It works for GitHub and Azure DevOps repos, whatever `bdt` supp
 ## Limits
 
 - With no PR for the branch, or no `bdt`, nothing is shown. When `bdt` fails or times out the last answer
-  stays on screen.
+  stays on screen, except with a `bdt` older than 0.46.0: it exits the same way for "no PR" and for an
+  error, so a failure there clears the pills until the next refresh.
 - Only links to `github.com` and `dev.azure.com` are shown, so a different `bdt` on `PATH` can't plant
   other links.
