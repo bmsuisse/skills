@@ -1,0 +1,8 @@
+{
+  "id": "bdt-status",
+  "name": "bdt status",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.21.6"
+  }
+}
