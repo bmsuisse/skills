@@ -205,7 +205,7 @@ Each plugin bundles a curated set of skills:
 | `sql`              | coding-guidelines-sql, sql-optimization, data-modeling-dimensional, duckdb; depends on `pgdevkit` (bmsuisse/pgdevkit) | SQL & databases |
 | `writing`          | remove-ai-writing, scientific-revision                                                                                                                                                       | Writing & docs                    |
 | `bms`              | bms (router only); depends on `coding`, `ui`, `sql`, `databricks`, `nanolize`, `ponytail` | All BMSuisse standards via `/bms` |
-| `ponytail`         | ponytail, ponytail-review, … *(from DietrichGebert/ponytail)* | Less over-engineering |
+| `ponytail`         | ponytail, ponytail-review, … *(vendored from DietrichGebert/ponytail, needs `bun`)* | Less over-engineering |
 | `azure-deploy`     | azure-deploy *(from microsoft/azure-skills)*                                                                                                                                                 | Azure deployments                 |
 | `azure-diagnostics`| azure-diagnostics *(from microsoft/azure-skills)*                                                                                                                                           | Azure production diagnostics      |
 | `nanolize`         | nanolize, nanolize-run, nanolize-product, simplify-code *(from NVlabs/nanolize)* | Code-size reduction |

@@ -221,10 +221,54 @@
     },
     {
       "name": "ponytail",
-      "description": "Lazy senior dev mode: the simplest solution that works, YAGNI and stdlib first (from DietrichGebert/ponytail)",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/DietrichGebert/ponytail.git"
+      "description": "Lazy senior dev mode: the simplest solution that works, YAGNI and stdlib first (from DietrichGebert/ponytail, runs on bun)",
+      "source": "./plugins/ponytail",
+      "skills": [
+        "./skills/ponytail",
+        "./skills/ponytail-audit",
+        "./skills/ponytail-debt",
+        "./skills/ponytail-gain",
+        "./skills/ponytail-help",
+        "./skills/ponytail-review",
+        "./skills/ponytail-task-to-pr"
+      ],
+      "hooks": {
+        "hooks": {
+          "SessionStart": [
+            {
+              "matcher": "startup|resume|clear|compact",
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-activate.js\"",
+                  "timeout": 15
+                }
+              ]
+            }
+          ],
+          "SubagentStart": [
+            {
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-subagent.js\"",
+                  "timeout": 15
+                }
+              ]
+            }
+          ],
+          "UserPromptSubmit": [
+            {
+              "hooks": [
+                {
+                  "type": "command",
+                  "command": "bun \"${CLAUDE_PLUGIN_ROOT}/hooks/ponytail-mode-tracker.js\"",
+                  "timeout": 15
+                }
+              ]
+            }
+          ]
+        }
       }
     },
     {
