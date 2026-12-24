@@ -111,6 +111,7 @@ In a Codex session the PR-publish gate accepts as review: an explicit `$bms-code
 
 ```bash
 paseo plugin install git:bmsuisse/skills:paseo/bdt-status
+paseo plugin install git:bmsuisse/skills:paseo/azure-devops
 paseo plugin update bdt-status          # later, to pull the latest main
 ```
 
@@ -119,6 +120,7 @@ Paseo asks you to trust the plugin: its server part runs unsandboxed on the daem
 | Plugin | What it does | Needs |
 |---|---|---|
 | `bdt-status` | Same as the `bdt-status` Claude Code mod: one pill per open PR of the workspace's branch above the agent's composer, e.g. `PR #69 feat: mod · ✗ failing`, plus one per linked work item, each opening the link | Paseo ≥ 0.21.6, `bdt` on the daemon's `PATH` (≥ 0.46.0 for several PRs) |
+| `azure-devops` | A panel (and a sidebar page) per project with its Azure DevOps pull requests (build state, vote, complete, auto-complete, draft, abandon, retry/re-run builds) and work items (list, create, edit, comment, delete). **Start agent** on a work item opens a worktree and an agent prompted `do <work item link>`. The DevOps project comes from the `origin` remote, or is set per project in the plugin settings | Paseo ≥ 0.21.6, `AZURE_DEVOPS_EXT_PAT` in the daemon's environment or a logged-in `az` CLI |
 
 To work on a plugin, install it from your checkout (`paseo plugin install ./paseo/bdt-status`), then `paseo plugin reload bdt-status` after a change. `bun install && bun run typecheck && bun test tests` in the plugin folder typechecks and tests it.
 

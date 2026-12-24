@@ -226,13 +226,14 @@ Skills carry over, and so do the `dev-workflow` hooks (PR-publish gate, worktree
 
 ### Paseo plugin
 
-The `bdt-status` mod also exists as a [Paseo](https://paseo.sh) plugin: the branch's open PRs (title, build state, linked work items) as pills above each agent's composer.
+The `bdt-status` mod also exists as a [Paseo](https://paseo.sh) plugin: the branch's open PRs (title, build state, linked work items) as pills above each agent's composer. `azure-devops` adds a panel with the project's Azure DevOps pull requests, builds and work items, and starts an agent on a work item in one click.
 
 ```bash
 paseo plugin install git:bmsuisse/skills:paseo/bdt-status
+paseo plugin install git:bmsuisse/skills:paseo/azure-devops
 ```
 
-Needs `bdt` on the daemon's `PATH` and plugins enabled in the daemon. See `docs/installation.md`.
+`bdt-status` needs `bdt` on the daemon's `PATH`, `azure-devops` an Azure DevOps PAT (`AZURE_DEVOPS_EXT_PAT`) or `az login` on the daemon host. Both need plugins enabled in the daemon. See `docs/installation.md`.
 
 ### skills CLI
 
