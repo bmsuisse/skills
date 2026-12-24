@@ -1,0 +1,9 @@
+{
+  "id": "azure-devops",
+  "name": "Azure DevOps",
+  "description": "Pull requests, builds and work items of the project's Azure DevOps repo, with an agent kick-off per work item",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.21.6"
+  }
+}
