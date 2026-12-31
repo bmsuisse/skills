@@ -1,6 +1,8 @@
 ---
 name: monorepo
-description: Build or extract reusable full-stack feature modules in uv and Bun monorepos.
+description: >
+  Use when building or extracting reusable full-stack feature modules in uv
+  and Bun monorepos.
 ---
 
 # Monorepos with reusable modules

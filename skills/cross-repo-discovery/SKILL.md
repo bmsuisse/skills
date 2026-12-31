@@ -2,14 +2,8 @@
 name: cross-repo-discovery
 plugin: coding
 description: >
-  Find where a repo lives — locally or in the Azure DevOps org — before
-  assuming a piece of functionality doesn't exist yet. Use this whenever the
-  user asks about "other repos", "which repo has X", cross-repo/cross-service
-  work, wants to find or clone a repo they don't have locally yet, or when
-  you're stuck looking for code that isn't in the current repo and it might
-  live elsewhere in the org. Trigger on things like "is there already a repo
-  for this", "check across our other repos", "where's the shared X library",
-  or "I don't think this exists yet, can you check devops".
+  Use when looking for existing functionality, libraries, or services across
+  other local or Azure DevOps repos before assuming code does not exist.
 compatibility: Requires `bdt` (bmsuisse-devtools), via `uvx --from bmsdna-devtools bdt` or a local `uv tool install`.
 ---
 

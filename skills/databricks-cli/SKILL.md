@@ -2,12 +2,8 @@
 name: databricks-cli
 plugin: databricks
 description: >
-  Databricks CLI operations: auth, profiles, data exploration, bundles, and
-  notebook execution. Use this skill for ANY Databricks task — running or
-  debugging notebooks on the cluster, executing SQL queries, exploring tables,
-  deploying jobs, or fixing notebook errors. Trigger whenever the user mentions
-  "run the notebook", "execute on Databricks", "run on the cluster", "fix the
-  notebook error", "query the table", or anything involving the Databricks workspace.
+  Use when running Databricks CLI operations: auth, profiles, clusters, Unity
+  Catalog exploration, bundles, SQL execution, or notebook runs.
 compatibility: Requires databricks CLI (>= v0.292.0)
 metadata:
   version: "0.3.0"
@@ -145,7 +141,7 @@ Use for GPU-accelerated training, inference, and embedding workloads.
 
 | Item | Value |
 |:---|:---|
-| Cluster ID | `0303-075313-aono4t6a` |
+| Cluster ID | `<GPU_CLUSTER_ID>` *(look up via `databricks clusters list --profile <PROFILE>`)* |
 | Runtime | 17.3 LTS (Spark 4.0.0, Scala 2.13) |
 | Node type | Standard_NV36ads_A10_v5 (440 GB, 1× A10 GPU, 36 cores) |
 | Mode | Single node |
@@ -165,10 +161,10 @@ the cluster via the generic runner job, with automatic error fixing and retry.
 | Item | Value |
 |:---|:---|
 | Profile | `premium` |
-| Runner job ID | `194658749253431` |
-| Workspace base | `/Users/dominik.peter@bmsuisse.ch/AIActionPlan/notebooks/` |
+| Runner job ID | `<RUNNER_JOB_ID>` *(look up via `databricks jobs list --profile <PROFILE>`)* |
+| Workspace base | `/Users/<your-databricks-email>/<project>/notebooks/` |
 | Cluster ID (default) | *(general-purpose — see Clusters section above)* |
-| Cluster ID (GPU) | `0303-075313-aono4t6a` |
+| Cluster ID (GPU) | `<GPU_CLUSTER_ID>` |
 | Max retries | 3 |
 
 ### Steps
@@ -176,7 +172,7 @@ the cluster via the generic runner job, with automatic error fixing and retry.
 **1. Derive workspace path** — strip `.py`, keep filename:
 ```
 local:     notebooks/3.1-sales-visit-scoring.py
-workspace: /Users/dominik.peter@bmsuisse.ch/AIActionPlan/notebooks/3.1-sales-visit-scoring
+workspace: /Users/<your-databricks-email>/<project>/notebooks/3.1-sales-visit-scoring
 ```
 
 **2. Upload:**
@@ -189,7 +185,7 @@ databricks workspace import "<WORKSPACE_PATH>" \
 **3. Trigger:**
 ```bash
 databricks jobs run-now --profile premium --json '{
-  "job_id": 194658749253431,
+  "job_id": <RUNNER_JOB_ID>,
   "notebook_params": {"notebook_path": "<WORKSPACE_PATH>"}
 }'
 ```
@@ -261,7 +257,7 @@ All scripts are accessed through the single entrypoint `scripts/cli.py`.
 `run.py` and `metadata.py` are libraries — do not invoke them directly.
 
 ```bash
-uv run scripts/cli.py <subcommand> [flags]
+uv run <skill-dir>/scripts/cli.py <subcommand> [flags]
 ```
 
 ### run — Execute code on a cluster
@@ -270,27 +266,27 @@ Opens an execution context, runs Python or SQL, polls for the result, prints out
 
 ```bash
 # Python — inline
-uv run scripts/cli.py run \
+uv run <skill-dir>/scripts/cli.py run \
   --profile premium \
   --cluster-id <CLUSTER_ID> \
   --lang python \
   --code "print(spark.version)"
 
 # Python — from a local file (language inferred from .py extension)
-uv run scripts/cli.py run \
+uv run <skill-dir>/scripts/cli.py run \
   --profile premium \
   --cluster-id <CLUSTER_ID> \
   --file path/to/script.py
 
 # SQL
-uv run scripts/cli.py run \
+uv run <skill-dir>/scripts/cli.py run \
   --profile premium \
   --cluster-id <CLUSTER_ID> \
   --lang sql \
   --code "SELECT * FROM catalog.schema.table LIMIT 10"
 
 # Pass arguments to a Python script (injected as ARGS dict)
-uv run scripts/cli.py run \
+uv run <skill-dir>/scripts/cli.py run \
   --profile premium \
   --cluster-id <CLUSTER_ID> \
   --file migrate.py \
@@ -322,7 +318,7 @@ Stdout goes to stdout; errors and tracebacks go to stderr with a non-zero exit c
 ### tables — List tables in a schema
 
 ```bash
-uv run scripts/cli.py tables \
+uv run <skill-dir>/scripts/cli.py tables \
   --profile premium \
   --catalog <CATALOG> \
   --schema <SCHEMA>
@@ -333,7 +329,7 @@ Outputs a markdown table with fully qualified name, table type, and description.
 ### describe — Full metadata for a table
 
 ```bash
-uv run scripts/cli.py describe \
+uv run <skill-dir>/scripts/cli.py describe \
   --profile premium \
   <CATALOG.SCHEMA.TABLE>
 ```
@@ -344,10 +340,10 @@ Outputs table type, owner, comment, and a column-level table with types, nullabi
 
 ```bash
 # Search across all catalogs
-uv run scripts/cli.py search --profile premium <KEYWORD>
+uv run <skill-dir>/scripts/cli.py search --profile premium <KEYWORD>
 
 # Restrict to a specific catalog
-uv run scripts/cli.py search --profile premium <KEYWORD> --catalog <CATALOG>
+uv run <skill-dir>/scripts/cli.py search --profile premium <KEYWORD> --catalog <CATALOG>
 ```
 
 Queries `system.information_schema.tables` via `experimental aitools tools query`. No cluster needed.
@@ -359,7 +355,7 @@ Unity Catalog access, no separate warehouse needed. Prefer this over the SQL
 warehouse when debugging notebook errors (same Spark session, sees temp views
 and uncommitted Delta writes).
 
-Use `general-purpose` for standard SQL; use `machine-learning (gpu)` (`0303-075313-aono4t6a`) for GPU workloads.
+Use `general-purpose` for standard SQL; use `machine-learning (gpu)` (`<GPU_CLUSTER_ID>`) for GPU workloads.
 
 ```bash
 # 1. Create context (use general-purpose cluster ID; swap for GPU cluster if needed)
@@ -376,7 +372,7 @@ databricks api post /api/1.2/commands/execute --profile premium --json '{
 
 # 3. Poll until status = Finished
 databricks api get /api/1.2/commands/status --profile premium --json '{
-  "clusterId": "0303-075313-aono4t6a",
+  "clusterId": "<CLUSTER_ID>",
   "contextId": "<CONTEXT_ID>",
   "commandId": "<COMMAND_ID>"
 }'

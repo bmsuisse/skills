@@ -1,17 +1,9 @@
 ---
 name: coding-guidelines-sql
 description: >
-  SQL and data warehouse coding guidelines for the BME data platform. Use
-  whenever writing, reviewing, or refactoring SQL — including SparkSQL, T-SQL,
-  and Databricks SQL. Apply when naming tables, columns, CTEs, views, functions,
-  or procedures; building fact or dimension tables; working with business keys,
-  surrogate keys, or metadata columns; or setting up the semantic layer. Also
-  apply for Spark SQL: QUALIFY, GROUP BY ALL, collations, NULL-safe patterns,
-  conditional aggregation, timestamp intervals.
-  Trigger on: "write sql", "review sql", "fact table", "dimension table",
-  "surrogate key", "business key", "gold layer", "spark sql", "databricks sql",
-  "t-sql", "naming convention", "sql style", "semantic layer", "combi field",
-  "qualify", "group by all", "deduplication", "conditional aggregation".
+  Use when writing, reviewing, or refactoring SQL for the BME data platform
+  (Databricks/Spark SQL, sqlfmt, naming, CTEs, joins, keys). For query tuning
+  and execution plans, use sql-optimization.
 ---
 
 # SQL Coding Guidelines

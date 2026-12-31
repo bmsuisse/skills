@@ -1,6 +1,9 @@
 ---
 name: remove-ai-writing
-description: "Detect and surgically fix AI writing patterns in English, German, French, or Italian text. Use this skill whenever the user asks to 'remove AI writing', 'fix AI tells', 'make this sound less like ChatGPT/Claude', 'avoid AI patterns', 'make this more human', 'de-slop my text', 'nettoyer le texte IA', 'KI-Schreibstil entfernen', 'rimuovere la scrittura IA', or pastes text that sounds stiff, puffed-up, or formulaic. Also trigger proactively after writing or editing long prose sections — even if the user doesn't explicitly ask for AI pattern removal. The skill applies targeted word-level and sentence-level fixes without rewriting content or changing meaning."
+description: >
+  Use when removing AI writing tells or stiff phrasing from EN/DE/FR/IT prose
+  ('de-slop my text', 'make this more human'). For citations and papers, use
+  scientific-revision.
 ---
 
 # Remove AI Writing

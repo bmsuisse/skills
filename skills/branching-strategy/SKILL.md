@@ -1,7 +1,9 @@
 ---
 name: branching-strategy
 plugin: dev-workflow
-description: Set up or audit a repo's dev -> test -> main branching, build policies, per-area test labels and nightly deploy.
+description: >
+  Use when setting up or auditing a repo's dev -> test -> main branching,
+  build policies, per-area test labels, or nightly deploy.
 ---
 
 # Branching strategy

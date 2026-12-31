@@ -1,11 +1,8 @@
 ---
 name: bms
 description: >
-  Master skill for the bmsuisse platform — routes to the relevant skills based on sub-command.
-  Use /bms for core guidelines (SQL + Python + TypeScript + glossary),
-  /bms sql for SQL + Databricks optimization, /bms python for Python + autotuner,
-  /bms data for dimensional modeling + Fabricks.
-  Trigger on: "/bms", "/bms sql", "/bms python", "/bms data", "bmsuisse mode", "activate bms".
+  Use when invoking /bms, /bms sql, /bms python, /bms data, or activating
+  bmsuisse platform coding guidelines.
 ---
 
 # BMsuisse Master Skill
@@ -23,7 +20,7 @@ Detect sub-command and load the skill files listed for that mode. Apply all load
 
 1. Run the helper script to load all skill content for the active mode:
    ```bash
-   uv run skills/bms/scripts/load_skills.py [base|sql|python|data]
+   uv run <skill-dir>/scripts/load_skills.py [base|sql|python|data]
    ```
    This outputs the combined content of all relevant SKILL.md files.
 2. Apply all rules from the loaded output in full.

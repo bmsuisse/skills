@@ -1,16 +1,9 @@
 ---
 name: ducklake
 description: >
-  Guide for working with DuckLake — the open lakehouse format and DuckDB extension that pairs a
-  SQL catalog (metadata, transactions) with Parquet files on object/file storage. Covers ATTACH
-  syntax, choosing a catalog database (DuckDB, SQLite, PostgreSQL), storing data files on Azure
-  Blob Storage / Data Lake Storage, time travel and snapshots, partitioning, schema evolution, and
-  maintenance (checkpoint, expiring snapshots, file cleanup, compaction). Use this skill whenever
-  the user mentions DuckLake, wants a
-  "lakehouse" on top of DuckDB/Parquet, needs multiple processes to read/write the same DuckDB
-  data concurrently ("multiplayer DuckDB"), or asks about time travel, snapshot expiry, or
-  partitioning in a DuckDB-attached database — even if they call it by an ATTACH string like
-  `ducklake:...` rather than the name "DuckLake".
+  Use when working with DuckLake (DuckDB open lakehouse format pairing a SQL
+  metadata catalog with Parquet storage), snapshots, time travel, or schema
+  evolution.
 ---
 
 # DuckLake

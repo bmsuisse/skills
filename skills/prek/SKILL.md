@@ -2,13 +2,9 @@
 name: prek
 plugin: coding
 description: >
-  Set up code formatting and pre-commit hooks using prek (fast Rust-based
-  alternative to pre-commit) with prek.toml config. Use whenever the user
-  wants to configure prek, add formatters, set up pre-commit hooks, add secret
-  detection, or enforce code style. Triggers on "set up prek", "add
-  formatting", "configure formatters", "pre-commit setup", "add ruff", "set up
-  biome", "configure sqlfmt", "detect secrets". Works on new and existing
-  projects. Always use when init-app-stack has just run.
+  Use when configuring prek (fast Rust pre-commit alternative), prek.toml,
+  formatters (ruff, biome, sqlfmt), or secret detection — especially after
+  init-app-stack.
 ---
 
 # Prek — Pre-commit Formatter Setup

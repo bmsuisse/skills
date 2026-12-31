@@ -1,16 +1,8 @@
 ---
 name: fabricks-devops-issues
 description: >
-  Orchestrates Azure DevOps "Issue" work-item workflows in the Fabricks.Runtime repo —
-  listing open issues so the user can pick one, surfacing which ones look like easy/
-  low-hanging-fruit fixes, auto-assigning issues by git blame, reporting on open issues,
-  and diagnosing (and locally fixing) a job-run error from an issue. Use this skill
-  whenever the user asks to list, triage, assign, or report on DevOps issues in
-  Fabricks.Runtime, or asks "what's wrong with issue <id>" / "diagnose issue <id>" /
-  "who should this ticket go to" / "which issues are easy to fix" / "what are the
-  low-hanging fruit". Trigger on /fabricks-devops-issues, "list the devops issues",
-  "assign the devops issues", "report on open issues", "diagnose issue <id>", "which
-  issues can I fix quickly".
+  Use when listing, triaging, assigning, reporting on, or diagnosing Azure
+  DevOps 'Issue' work items in Fabricks.Runtime (/fabricks-devops-issues).
 ---
 
 # Fabricks DevOps Issues

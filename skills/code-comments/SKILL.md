@@ -2,15 +2,9 @@
 name: code-comments
 plugin: coding
 description: >
-  Write and review code comments so they earn their place instead of adding
-  noise. Use this whenever writing new code (to decide whether a comment is
-  needed and how to phrase it), whenever reviewing a diff or file for comment
-  quality, and whenever the user says things like "review these comments",
-  "are these comments any good", "clean up the comments in this file", "should
-  I comment this", "add docstrings", "this comment is redundant/noisy/rude",
-  or "audit comments before this PR". Also trigger proactively before
-  finishing any coding task that added or touched comments -- don't wait to be
-  asked. Covers Python, JavaScript, TypeScript, and React (JSX/TSX).
+  Use when writing, reviewing, or cleaning up comments and docstrings in
+  Python, JS, TS, or React code, or before finishing a change that touched
+  comments.
 ---
 
 # Code Comments

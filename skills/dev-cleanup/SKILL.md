@@ -2,14 +2,9 @@
 name: dev-cleanup
 plugin: dev-cleanup
 description: >
-  Free disk space on a developer workstation: scan podman/docker storage, uv/npm/bun/pnpm/pip/cargo/NuGet/gradle
-  caches, app caches in ~/Library/Caches, stale git worktrees, old node_modules/.venv/target/bin/obj and Claude Code leftovers (old plugin versions in
-  ~/.claude/plugins/cache, orphaned dirs in .claude/worktrees), show an overview
-  with sizes and risk, and let the user pick what to clean. Use for "clean up my machine", "disk is full",
-  "free up space", "clear caches", "podman prune", "uv cache", "stale worktrees", "remove old worktrees",
-  "what is eating my disk", "need more disk space", "orphaned test databases", "drop old pgdevkit DBs", "clean up ~/.claude", "old claude plugins", even
-  if the user names only one of these. Uses `bdt cleanup` for merged worktrees and their pgdevkit test DBs.
-  Never deletes before the user has seen the overview and chosen.
+  Use when freeing workstation disk space: podman/docker storage,
+  uv/bun/npm/pip/cargo/NuGet/gradle caches, stale worktrees, old build dirs,
+  or orphaned test DBs.
 ---
 
 # Dev workstation cleanup

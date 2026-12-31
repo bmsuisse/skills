@@ -2,14 +2,9 @@
 name: history-lessons
 plugin: coding
 description: >
-  Mine a mature repo's git history (reverts, commits that state a root cause,
-  refactors, repeatedly-fixed files, optionally PR review comments) to learn
-  what the team corrected over time, then distil that into short,
-  evidence-backed rules for AGENTS.md / CLAUDE.md. Use when the user wants to
-  teach agents "what good code means here", bootstrap or refresh AGENTS.md from
-  an existing repo, learn conventions from commit history, or asks "what do we
-  keep getting wrong", "what did we learn", "derive guidelines from our
-  commits" — even if they never say "history".
+  Use when mining a repo's git history (reverts, root-cause fixes, refactors,
+  hot files, PR comments) to derive evidence-backed rules for AGENTS.md /
+  CLAUDE.md.
 ---
 
 # History Lessons

@@ -1,15 +1,9 @@
 ---
 name: spark-connect
 description: >
-  Guide for running PySpark code locally against a remote Databricks cluster via
-  Spark Connect (databricks-connect). Use this skill when asked how to set up
-  Databricks Connect, connect to a cluster from a local machine, run notebooks or
-  scripts locally with Spark semantics, understand the get_spark_session() pattern,
-  configure .env for Spark Connect, manage the local-vs-cluster execution model, or
-  use the autoresearch loop with Databricks. Trigger on: "connect to Databricks
-  locally", "databricks-connect setup", "spark connect", "get_spark_session",
-  "run notebook locally against cluster", "local Spark", "databricks connect config",
-  "DATABRICKS_CLUSTER_ID", "DATABRICKS_PROFILE env".
+  Use when running PySpark locally against a remote Databricks cluster via
+  Spark Connect (databricks-connect, get_spark_session(),
+  DATABRICKS_CLUSTER_ID).
 compatibility: Requires databricks-connect matching the target cluster's DBR version.
 ---
 

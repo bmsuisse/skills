@@ -2,14 +2,8 @@
 name: coding-guidelines-typescript
 plugin: coding
 description: >
-  Apply and enforce TypeScript-specific coding standards. Use alongside
-  coding-guidelines for any TypeScript file — covers typing, no-any policy,
-  interfaces, abstract classes, async typing, discriminated unions, and
-  pre-commit checks. Trigger on any TypeScript work session, PR review, code
-  generation task, or refactoring. Also trigger when writing TypeScript even
-  if the user doesn't explicitly ask for guidelines — if the user asks you to
-  write a function, add a feature, fix a bug, or review code in a .ts or .tsx
-  file, apply these standards automatically without being asked.
+  Use when writing, reviewing, or refactoring .ts/.tsx files (alongside clean-
+  code) for strict typing, no-any, interfaces, unions, or async contracts.
 ---
 
 # TypeScript Coding Guidelines

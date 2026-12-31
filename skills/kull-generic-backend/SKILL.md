@@ -1,17 +1,8 @@
 ---
 name: kull-generic-backend
 description: >
-  Kull.GenericBackend — an ASP.NET Core middleware (Kull-AG/kull-generic-backend, NuGet
-  package Kull.GenericBackend) that exposes SQL Server stored procedures, views, and
-  table-valued functions as REST endpoints from a backendconfig.json file, with Swagger/
-  OpenAPI generated automatically from sp_describe_first_result_set metadata — no
-  controllers or DTOs to hand-write. Use this skill whenever the user mentions
-  Kull.GenericBackend, GenericBackendBuilder, AddGenericBackend, UseGenericBackend,
-  backendconfig.json/backendconfig.schema.json, or is wiring stored procedures straight
-  to a REST API in an ASP.NET Core project. Also trigger when reviewing or writing a
-  backendconfig.json entity map, adding System Parameters, IParameterInterceptor /
-  IRequestInterceptor extensions, or debugging RAISERROR/THROW-based error codes coming
-  back from this middleware.
+  Use when working with Kull.GenericBackend ASP.NET Core middleware (NuGet,
+  DB-stored-procedure REST endpoints, OData/filtering, configuration).
 ---
 
 # Kull.GenericBackend

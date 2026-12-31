@@ -2,10 +2,9 @@
 name: agent-coordinator
 plugin: dev-workflow
 description: >
-  Coordinate several agents working in parallel on one repo: partition the work, give each agent a worktree off a
-  policy-free consolidation branch, then ship everything in one PR to dev (agents review their own slice, one CI run). Use when asked to
-  "run agents in parallel", "split this across agents", "fan out" a multi-part change, or when you are about to
-  spawn several implementers on the same repo.
+  Use when running multiple coding agents in parallel on one repo,
+  partitioning work across worktrees, or fanning out a multi-part change into
+  one PR.
 ---
 
 # Agent coordinator

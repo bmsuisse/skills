@@ -2,12 +2,9 @@
 name: testing-strategy
 plugin: coding
 description: >
-  Decide what kind of test to write and in what order for a backend feature:
-  HTTP-level first, then Playwright e2e for the same flow, with Python and Rust
-  playbooks. Use whenever adding or reviewing tests for an API endpoint or a
-  user-facing flow, when the user asks "how should I test this", "add tests for
-  X", "write an e2e test", or when a PR is missing test coverage. Not a
-  Postgres setup guide — see the pgdevkit skill for that.
+  Use when adding or reviewing tests for a backend endpoint or user-facing
+  flow (HTTP-level and Playwright e2e playbooks for Python/Rust). For Postgres
+  setup, use pgdevkit.
 ---
 
 # Testing strategy

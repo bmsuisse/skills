@@ -2,12 +2,9 @@
 name: coding-guidelines-python
 plugin: coding
 description: >
-  Apply and enforce Python-specific coding standards. Use alongside
-  coding-guidelines for any Python file — covers typing, Pyright, dataclasses,
-  enums, abstract base classes, mutable defaults, module-level state,
-  Python version policy and PyO3/abi3 extensions.
-  Trigger on any Python work session, PR review, or when the user asks to
-  "follow Python guidelines", "check Python style", or "enforce Python standards".
+  Use when writing or reviewing Python files (alongside clean-code) for
+  typing, ty, dataclasses, enums, mutable state, version policy, or PyO3/abi3
+  extensions.
 ---
 
 # Python Coding Guidelines
@@ -39,7 +36,7 @@ uv run ty check
 
 ## Database Access
 
-Use [pgdevkit and it's skills](https://github.com/bmsuisse/pgdevkit)
+Use [pgdevkit and its skills](https://github.com/bmsuisse/pgdevkit)
 
 ## Tests
 

@@ -1,11 +1,9 @@
 ---
 name: duckdb
 description: >
-  Guide for working with DuckDB — CLI usage, SQL execution, reading files (CSV, Parquet, JSON, Excel),
-  extensions (httpfs, spatial, json, excel, postgres, etc.), and the Python duckdb package.
-  Use this skill whenever the user is working with DuckDB, whether via CLI, SQL scripts, or Python.
-  Trigger on: duckdb queries, reading local/remote files with duckdb, installing duckdb extensions,
-  duckdb in Python/pandas, exporting data, attaching or querying PostgreSQL from DuckDB, or any question about DuckDB behavior or syntax.
+  Use when running DuckDB CLI/SQL queries, reading CSV/Parquet/JSON/Excel,
+  loading extensions (httpfs, etc.), or querying local/cloud files
+  analytically.
 ---
 
 # DuckDB

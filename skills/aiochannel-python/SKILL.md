@@ -1,12 +1,8 @@
 ---
 name: aiochannel-python
 description: >
-  Correct patterns for channel-based asyncio concurrency in Python using the aiochannel library.
-  Use this skill whenever the user is working with aiochannel, writing producer/consumer pipelines
-  in asyncio, or asking how to pass data between async tasks without a shared queue. Trigger on
-  any mention of aiochannel, Channel[T], async producer/consumer, pipeline stages in asyncio,
-  or "how do I pass items between coroutines". Also trigger when the user is about to write a
-  producer that feeds a consumer task — even if they don't name aiochannel explicitly.
+  Use when using aiochannel, Channel[T], or building async producer/consumer
+  pipelines passing items between Python asyncio coroutines.
 ---
 
 # aiochannel — Correct Usage Patterns

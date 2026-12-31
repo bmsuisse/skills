@@ -20,11 +20,13 @@ import os
 import sys
 from pathlib import Path
 
-# When installed as a plugin, CLAUDE_PLUGIN_ROOT points to the plugin root.
+# When installed as a plugin with source "./", CLAUDE_PLUGIN_ROOT points to the repo root.
 # Fall back to repo-relative path for local development.
 _plugin_root = os.environ.get("CLAUDE_PLUGIN_ROOT")
-# plugin root is skills/bms, parent is skills/; fallback: skills/bms/scripts → skills/
-SKILLS_ROOT = Path(_plugin_root).parent if _plugin_root else Path(__file__).parent.parent.parent
+if _plugin_root and (Path(_plugin_root) / "skills").is_dir():
+    SKILLS_ROOT = Path(_plugin_root) / "skills"
+else:
+    SKILLS_ROOT = Path(__file__).resolve().parent.parent.parent
 
 MODES: dict[str, list[str]] = {
     "base": [

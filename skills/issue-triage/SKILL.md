@@ -1,7 +1,9 @@
 ---
 name: issue-triage
 plugin: dev-workflow
-description: Triage business users' Azure DevOps work items: research, then mark ready for an agent or ask business/technical questions (tags needs-business, needs-techie).
+description: >
+  Use when triaging business users' Azure DevOps work items to decide
+  readiness for agents or tag needs-business / needs-techie.
 ---
 
 # Issue triage

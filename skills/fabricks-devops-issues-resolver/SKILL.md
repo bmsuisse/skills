@@ -1,17 +1,8 @@
 ---
 name: fabricks-devops-issues-resolver
 description: >
-  End-to-end resolver for Fabricks.Runtime DevOps issues that have already been
-  diagnosed and locally fixed by the fabricks-devops-issues skill: commits and
-  pushes the fix, reruns the affected job on Databricks to verify it actually
-  works, and — only after explicit confirmation — closes the ticket with a
-  root-cause comment. This is a superset of fabricks-devops-issues: it pushes
-  commits and kicks off real Databricks job runs, which fabricks-devops-issues
-  deliberately never does. Use this skill whenever the user wants to verify a
-  fix by rerunning the job, close/resolve a DevOps issue after fixing it, or
-  says "rerun this job", "verify the fix", "close issue <id>", "resolve issue
-  <id>". Trigger on /fabricks-devops-issues-resolver, "verify and close issue
-  <id>", "rerun and resolve <table>".
+  Use when resolving Fabricks.Runtime DevOps issues already diagnosed and
+  fixed locally by fabricks-devops-issues (branch, PR, work-item resolution).
 ---
 
 # Fabricks DevOps Issues Resolver

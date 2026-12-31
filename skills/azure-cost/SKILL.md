@@ -1,20 +1,9 @@
 ---
 name: azure-cost
 description: >
-  Query, analyze, and reduce Azure spending via the Cost Management REST API
-  and Azure CLI. Covers cost breakdowns by service/resource-group/resource,
-  month-over-month spike detection, orphaned-resource hunting, storage
-  tiering savings, VM rightsizing, and spend forecasting. Use this whenever
-  the user asks about Azure cost, billing, or spend — even if they only say
-  "what's driving cost this month" or "why did the bill go up" without
-  naming the API. Trigger on: "azure cost", "azure bill", "cost breakdown",
-  "how much are we spending", "what's the biggest cost driver", "cost
-  spike", "cost increased", "reduce azure spend", "optimize azure costs",
-  "save money on azure", "orphaned resources", "unattached disks",
-  "rightsize vms", "storage cost", "forecast azure spending", "azure
-  budget", "bicep cost", "estimate bicep", "what will this template cost". DO NOT USE FOR: deploying or provisioning resources, general
-  Azure resource configuration, or security/compliance audits unrelated to
-  cost — those are separate concerns even if they touch the same resources.
+  Use when querying, forecasting, or reducing Azure spend, analyzing Cost
+  Management bills/spikes, hunting orphaned resources, rightsizing VMs, or
+  estimating Bicep template cost. Not for provisioning or security audits.
 ---
 
 # Azure Cost Management

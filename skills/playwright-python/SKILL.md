@@ -1,6 +1,9 @@
 ---
 name: playwright-python
-description: Browser automation and visual verification with Playwright in Python. Use this whenever the user wants to drive a browser from Python — taking screenshots of a running dev server or deployed page, scraping rendered content, automating clicks/forms, mocking network requests, or writing pytest browser tests. Also use this when the user wants Claude to "see" what a UI looks like (the bundled screenshot helper drops a PNG in $TMPDIR which Claude can read directly), when they mention pytest-playwright, when they say things like "verify my dashboard renders" / "screenshot localhost" / "test the signup flow in a browser", or any time a task needs a real rendered page rather than raw HTML. Async API is the default; sync and pytest patterns are documented inline.
+description: >
+  Use when automating or visually verifying web pages with Playwright in
+  Python: screenshots, DOM dumps, accessibility snapshots, scraping, or pytest
+  browser tests.
 ---
 
 # Playwright in Python
@@ -67,25 +70,25 @@ Pick the cheapest one that answers your question — text < accessibility tree <
 
 ```bash
 # Basic: full viewport screenshot, prints PNG path to stdout
-python scripts/screenshot.py http://localhost:3000
+uv run python <skill-dir>/scripts/screenshot.py http://localhost:3000
 
 # SPA that loads data after navigation — wait for a specific element
-python scripts/screenshot.py http://localhost:5173 --wait-for '[data-testid="chart"]'
+uv run python <skill-dir>/scripts/screenshot.py http://localhost:5173 --wait-for '[data-testid="chart"]'
 
 # Just one element
-python scripts/screenshot.py http://localhost:3000 --selector 'header nav'
+uv run python <skill-dir>/scripts/screenshot.py http://localhost:3000 --selector 'header nav'
 
 # Full page (scrolls and stitches)
-python scripts/screenshot.py https://example.com --full-page
+uv run python <skill-dir>/scripts/screenshot.py https://example.com --full-page
 
 # Authenticated session — pass a Playwright storage_state.json
-python scripts/screenshot.py http://localhost:3000/admin --storage-state ./auth.json
+uv run python <skill-dir>/scripts/screenshot.py http://localhost:3000/admin --storage-state ./auth.json
 ```
 
 The path on stdout is the only machine-readable line — capture it and `Read` the PNG:
 
 ```bash
-SHOT=$(python scripts/screenshot.py http://localhost:3000)
+SHOT=$(uv run python <skill-dir>/scripts/screenshot.py http://localhost:3000)
 # then: Read tool on $SHOT — the image renders in context
 ```
 
@@ -97,16 +100,16 @@ When you need the *structure* — classes, data-attributes, raw markup that the 
 
 ```bash
 # Whole page (post-JS render — what `requests` can't give you)
-python scripts/dom.py https://example-spa.local
+uv run python <skill-dir>/scripts/dom.py https://example-spa.local
 
 # Scoped to a region (recommended — full pages are huge)
-python scripts/dom.py https://example-spa.local --selector 'main'
+uv run python <skill-dir>/scripts/dom.py https://example-spa.local --selector 'main'
 
 # Wait for an SPA to settle
-python scripts/dom.py http://localhost:5173 --wait-for '[data-testid="ready"]'
+uv run python <skill-dir>/scripts/dom.py http://localhost:5173 --wait-for '[data-testid="ready"]'
 
 # Pretty-print (uses BeautifulSoup if installed; otherwise raw)
-python scripts/dom.py https://example.com --selector 'form' --pretty
+uv run python <skill-dir>/scripts/dom.py https://example.com --selector 'form' --pretty
 ```
 
 Reach for this when:
@@ -120,13 +123,13 @@ When you only need to know what's on the page (text or roles), no markup:
 
 ```bash
 # Accessibility tree as JSON — roles, names, values
-python scripts/snapshot.py http://localhost:3000
+uv run python <skill-dir>/scripts/snapshot.py http://localhost:3000
 
 # Visible text only
-python scripts/snapshot.py http://localhost:3000 --text
+uv run python <skill-dir>/scripts/snapshot.py http://localhost:3000 --text
 
 # Scope to a region
-python scripts/snapshot.py http://localhost:3000 --text --selector 'main'
+uv run python <skill-dir>/scripts/snapshot.py http://localhost:3000 --text --selector 'main'
 ```
 
 Use this to:

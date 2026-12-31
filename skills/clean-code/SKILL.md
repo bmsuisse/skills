@@ -1,17 +1,9 @@
 ---
 name: clean-code
 description: >
-  Language-agnostic, pragmatic clean-code principles for writing and refactoring
-  code at BMS: naming, function size and shape, control flow, error handling,
-  abstraction, duplication, structure, and safe refactoring. Use whenever the
-  user is writing new code, cleaning up or refactoring existing code, reviewing
-  readability, or says the code is messy, hard to read, too long, too nested,
-  or over-engineered — even if they never say "clean code". Trigger on: "clean
-  code", "refactor", "clean this up", "readability", "simplify this function",
-  "split this function", "too nested", "bad naming", "code smell", "tech debt",
-  "make this maintainable". Defers to coding-guidelines-python / -typescript /
-  -react / -sql for language specifics, code-comments for comment style, and
-  deslop for removing AI noise from a diff.
+  Use when writing, refactoring, or reviewing code readability, naming,
+  function size, nesting, or duplication. Defers language specifics to coding-
+  guidelines-*, comment style to code-comments, and diff noise to deslop.
 ---
 
 # Clean Code
