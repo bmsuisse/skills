@@ -2,16 +2,9 @@
 name: deslop
 plugin: coding
 description: >
-  Remove AI slop from code and pull requests. Use this skill whenever the user
-  wants to clean up AI-generated code, review a diff for unnecessary noise,
-  audit a file or PR for style inconsistencies, over-abstraction, defensive
-  checks that don't belong, redundant comments, or anything that "doesn't feel
-  like it belongs here". Also use it proactively after any AI-assisted coding
-  session to apply the Research → Plan → Execute → Review → Revise loop and
-  ensure the output is clean, reviewable, and consistent with the existing
-  codebase. Trigger on: "remove slop", "clean up AI code", "deslop", "review
-  diff", "does this look AI-written", "polish this PR", "make this feel more
-  human", "clean up before commit".
+  Use when removing AI-generated code slop, redundant comments, or defensive
+  clutter from diffs and pull requests before merge. For prose, use remove-ai-
+  writing.
 ---
 
 # Deslop

@@ -1,7 +1,9 @@
 ---
 name: fabricks-sql-analyzer
 plugin: databricks
-description: Analyzes all SQL files in the Fabricks.Runtime repository, builds a dependency DAG, runs performance heuristics, and produces a Markdown report with ranked findings and improvement suggestions. Optionally fetches row counts and EXPLAIN COST plans from Databricks. Pass --fix to automatically create a branch and apply SQL rewrites.
+description: >
+  Use when analyzing SQL dependency DAGs, table row counts, EXPLAIN COST
+  plans, or performance warnings across the Fabricks.Runtime repository.
 ---
 
 # Fabricks SQL Analyzer
@@ -98,11 +100,11 @@ If this fails, do not proceed to Step 1 — surface the error to the user.
 
 ## Step 1 — Run the script
 
-The analyzer script lives at `.agents/skills/fabricks-sql-analyzer/scripts/sql_dependency_analyzer.py`.
+The analyzer script lives at `<skill-dir>/scripts/sql_dependency_analyzer.py`.
 Run it from the **repository root** so that `ROOT = Path(__file__).parent.parent.parent.parent.parent` resolves correctly.
 
 ```bash
-uv run python .agents/skills/fabricks-sql-analyzer/scripts/sql_dependency_analyzer.py \
+uv run python <skill-dir>/scripts/sql_dependency_analyzer.py \
     --top 20 \
     --row-counts \
     --json /tmp/fabricks_analysis.json
@@ -241,7 +243,7 @@ Ordered by expected impact (highest impact_score first):
 After (or instead of) the full Markdown report, you can produce an **interactive HTML network graph** with:
 
 ```bash
-uv run python .agents/skills/fabricks-sql-analyzer/scripts/sql_dependency_analyzer.py \
+uv run python <skill-dir>/scripts/sql_dependency_analyzer.py \
     --top 20 \
     --graph \
     --graph-output /tmp/fabricks_dependency_graph.html

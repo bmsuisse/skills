@@ -2,10 +2,9 @@
 name: maintenance
 plugin: maintenance
 description: >
-  Periodic upkeep of BMS uv/bun/Gradle/Cargo/NuGet repos, one mode per run: dead-code, bump, lint, audit, prod, nightly, warnings, xfail, db-perf,
-  cost, tests, incident (security incident / supply chain attack), all. Use for "maintenance", "bump dependencies",
-  "bun audit", "uv audit", "CVE", "nightly failed", "build warnings", "slow queries", "azure cost spike", "flaky tests". Invoke as
-  `/maintenance <mode>`. Not for reviewing a pending diff.
+  Use when running periodic BMS repo upkeep (/maintenance <mode>): dead-code,
+  bump, lint, audit, prod, nightly, warnings, or CVEs across
+  uv/bun/Gradle/Cargo/NuGet. Not for reviewing pending diffs.
 ---
 
 # Maintenance

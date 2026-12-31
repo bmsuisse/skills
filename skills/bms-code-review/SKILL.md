@@ -2,12 +2,9 @@
 name: bms-code-review
 plugin: dev-workflow
 description: >
-  BMS code review that fans out one focused subagent per concern (architecture,
-  duplication, security, correctness, agent-docs/skills, performance, and per-layer
-  SQL/backend/frontend reviews) depending on what changed. Use instead of, or in addition to, the generic
-  `/code-review` for any BMS repo diff or PR — "bms code review", "review my
-  changes", step 5/8 of `dev-workflow`. Satisfies the PR-publish gate like
-  `/code-review`; a finished `codex` run of it does too (see "Running it through codex").
+  Use when reviewing any BMS repo diff or PR (/bms-code-review, 'review my
+  changes', dev-workflow step 5/8). Satisfies the PR-publish gate; complements
+  or replaces generic /code-review.
 ---
 
 # BMS code review

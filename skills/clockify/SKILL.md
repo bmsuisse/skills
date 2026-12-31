@@ -1,16 +1,9 @@
 ---
 name: clockify
 description: >
-  Query and log time entries in Clockify via its REST API — check a timesheet,
-  look up the workspace/user/project, create or update time entries, and
-  ALWAYS tag the description with a Jira issue key (`[JIRA-KEY]: Summary`) —
-  never leave a Clockify entry without one. Use
-  whenever the user asks about their Clockify timesheet, wants to log/add/
-  edit tracked time, or asks "what did I work on", "log N hours on X", "add
-  a time entry", "see my timesheet". Trigger on: "clockify", "log time",
-  "time entry", "add hours", "my timesheet", "track time". DO NOT USE FOR:
-  Jira issue tracking itself, or general project management — only the
-  Clockify side of time tracking.
+  Use when querying Clockify timesheets, workspaces, users, or projects, or
+  logging/updating Jira-tagged time entries via the Clockify REST API. Not for
+  Jira issue tracking itself.
 ---
 
 # Clockify

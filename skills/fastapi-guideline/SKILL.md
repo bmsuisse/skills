@@ -2,11 +2,8 @@
 name: fastapi-guideline
 plugin: coding
 description: >
-  Use this skill whenever working with FastAPI — building APIs, adding routes, structuring projects,
-  streaming responses, handling authentication, database access, or running the server.
-  Triggers on: "fastapi", "build an API", "add an endpoint", "stream response", "SSE", "server-sent events",
-  "async endpoint", "dependency injection", "pydantic model", "granian", or any backend API work in Python.
-  Always use this skill when the user is writing or modifying a FastAPI application, even if they don't say "FastAPI" explicitly.
+  Use when building or reviewing FastAPI apps, routes, project structure,
+  dependencies, error handling, validation, or streaming responses.
 ---
 
 # FastAPI Skill

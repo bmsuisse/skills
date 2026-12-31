@@ -2,15 +2,9 @@
 name: design-review
 plugin: ui
 description: >
-  Review a web app or page for visual design quality — layout, spacing,
-  typography, colour/contrast, visual hierarchy, component consistency,
-  interaction states, and responsive behaviour. Not a UX audit (that checks
-  usability/flow) — this checks whether it *looks* professional and polished.
-  Works from Playwright screenshots (desktop + mobile, light + dark) and
-  produces a severity-ranked findings report. Trigger on "design review",
-  "does this look good", "does this look off", "review the design", "check
-  the layout", "is this polished", "visual review", "design audit", or as the
-  screenshot step of `dev-workflow` for any change with a visual/UI surface.
+  Use when reviewing a single web page or change for visual design quality,
+  layout, spacing, typography, contrast, or polish. For whole-app BMS audits,
+  use bms-ui-review.
 ---
 
 # Design Review

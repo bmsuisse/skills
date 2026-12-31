@@ -18,67 +18,67 @@
 <!-- SKILLS_TABLE_START -->
 | Skill | Description |
 |---|---|
-| [agent-coordinator](./skills/agent-coordinator/) | Coordinate several agents working in parallel on one repo: partition the work, give each agent a worktree off a polic… |
-| [aiochannel-python](./skills/aiochannel-python/) | Correct patterns for channel-based asyncio concurrency in Python using the aiochannel library. Use this skill wheneve… |
-| [autoresearch](./skills/autoresearch/) | Autonomous iterative optimization loop for Python, SQL, ML, and Spark/Databricks. Define a measurable goal; the skill… |
-| [azure-cost](./skills/azure-cost/) | Query, analyze, and reduce Azure spending via the Cost Management REST API and Azure CLI. Covers cost breakdowns by s… |
-| [bms](./skills/bms/) | Master skill for the bmsuisse platform — routes to the relevant skills based on sub-command. Use /bms for core guidel… |
-| [bms-code-review](./skills/bms-code-review/) | BMS code review that fans out one focused subagent per concern (architecture, duplication, security, correctness, age… |
-| [bms-frontend-design](./skills/bms-frontend-design/) | The BMS visual identity for internal web apps, built on the shared `@bmsuisse/ui` (sidebar/nav, form, dialog, and oth… |
+| [agent-coordinator](./skills/agent-coordinator/) | Use when running multiple coding agents in parallel on one repo, partitioning work across worktrees, or fanning out a… |
+| [aiochannel-python](./skills/aiochannel-python/) | Use when using aiochannel, Channel[T], or building async producer/consumer pipelines passing items between Python asy… |
+| [autoresearch](./skills/autoresearch/) | Use when running an autonomous iterative optimization loop against a measurable metric (Python runtime, SQL latency,… |
+| [azure-cost](./skills/azure-cost/) | Use when querying, forecasting, or reducing Azure spend, analyzing Cost Management bills/spikes, hunting orphaned res… |
+| [bms](./skills/bms/) | Use when invoking /bms, /bms sql, /bms python, /bms data, or activating bmsuisse platform coding guidelines. |
+| [bms-code-review](./skills/bms-code-review/) | Use when reviewing any BMS repo diff or PR (/bms-code-review, 'review my changes', dev-workflow step 5/8). Satisfies… |
+| [bms-frontend-design](./skills/bms-frontend-design/) | Use when building or restyling internal BMS web app UIs with @bmsuisse/ui, @bmsuisse/datagrid, BMS brand tokens, side… |
 | [bms-plan-review](./skills/bms-plan-review/) | Review an implementation plan before any code is written: checks it against BMS conventions and the existing skills (… |
 | [bms-ui-review](./skills/bms-ui-review/) | Whole-app UI review of a BMS web app: static checks on the source (shared package versions, wording, tokens, componen… |
 | [bmsapp-native](./skills/bmsapp-native/) | Use when a web app or FastAPI backend should talk to the BMS iOS app (`@bmsuisse/app-native`, `bmsdna-app-native`). T… |
 | [bmsui](./skills/bmsui/) | Pick the right shared component from `@bmsuisse/ui` / `@bmsuisse/datagrid` before writing a local one: dialogs, forms… |
-| [branching-strategy](./skills/branching-strategy/) | Set up or audit a repo's dev -> test -> main branching, build policies, per-area test labels and nightly deploy. |
+| [branching-strategy](./skills/branching-strategy/) | Use when setting up or auditing a repo's dev -> test -> main branching, build policies, per-area test labels, or nigh… |
 | [catch-up](./skills/catch-up/) | Resume old work from open draft PRs and issues. Use for "catch up", "finish PR N", "what is still open". |
-| [clean-code](./skills/clean-code/) | Language-agnostic, pragmatic clean-code principles for writing and refactoring code at BMS: naming, function size and… |
-| [clockify](./skills/clockify/) | Query and log time entries in Clockify via its REST API — check a timesheet, look up the workspace/user/project, crea… |
-| [code-comments](./skills/code-comments/) | Write and review code comments so they earn their place instead of adding noise. Use this whenever writing new code (… |
-| [codebase-design](./skills/codebase-design/) | Shared vocabulary and principles for designing deep modules (module, interface, depth, seam, adapter, leverage, local… |
-| [codeunit-analyzer](./skills/codeunit-analyzer/) | Comprehensive C-AL performance analyzer for Classic Microsoft Dynamics NAV (Navision). Targets Classic NAV anti-patte… |
-| [coding-guidelines-python](./skills/coding-guidelines-python/) | Apply and enforce Python-specific coding standards. Use alongside coding-guidelines for any Python file — covers typi… |
-| [coding-guidelines-sql](./skills/coding-guidelines-sql/) | SQL and data warehouse coding guidelines for the BME data platform. Use whenever writing, reviewing, or refactoring S… |
-| [coding-guidelines-typescript](./skills/coding-guidelines-typescript/) | Apply and enforce TypeScript-specific coding standards. Use alongside coding-guidelines for any TypeScript file — cov… |
+| [clean-code](./skills/clean-code/) | Use when writing, refactoring, or reviewing code readability, naming, function size, nesting, or duplication. Defers… |
+| [clockify](./skills/clockify/) | Use when querying Clockify timesheets, workspaces, users, or projects, or logging/updating Jira-tagged time entries v… |
+| [code-comments](./skills/code-comments/) | Use when writing, reviewing, or cleaning up comments and docstrings in Python, JS, TS, or React code, or before finis… |
+| [codebase-design](./skills/codebase-design/) | Use when designing module boundaries, seams, adapters, or deep modules, or when editing CONTEXT.md / ADRs needing sha… |
+| [codeunit-analyzer](./skills/codeunit-analyzer/) | Use when analyzing Classic Microsoft Dynamics NAV (C-AL) codeunits, tables, or pages for performance bottlenecks, loc… |
+| [coding-guidelines-python](./skills/coding-guidelines-python/) | Use when writing or reviewing Python files (alongside clean-code) for typing, ty, dataclasses, enums, mutable state,… |
+| [coding-guidelines-sql](./skills/coding-guidelines-sql/) | Use when writing, reviewing, or refactoring SQL for the BME data platform (Databricks/Spark SQL, sqlfmt, naming, CTEs… |
+| [coding-guidelines-typescript](./skills/coding-guidelines-typescript/) | Use when writing, reviewing, or refactoring .ts/.tsx files (alongside clean- code) for strict typing, no-any, interfa… |
 | [consolidate-tests](./skills/consolidate-tests/) | Shrink a pytest suite to fewer, clearer tests with the same behavioural strength: parametrize copy-paste variants, me… |
-| [cross-repo-discovery](./skills/cross-repo-discovery/) | Find where a repo lives — locally or in the Azure DevOps org — before assuming a piece of functionality doesn't exist… |
-| [data-modeling-dimensional](./skills/data-modeling-dimensional/) | Dimensional data modeling guide for the Fabricks platform — covers the full pipeline from staging through raw, transf… |
-| [databricks-cli](./skills/databricks-cli/) | Databricks CLI operations: auth, profiles, data exploration, bundles, and notebook execution. Use this skill for ANY… |
-| [databricks-sql-autotuner](./skills/databricks-sql-autotuner/) | Databricks SQL query optimizer and error fixer: analyzes a slow or broken SQL query, rewrites it for speed using SQL-… |
-| [dead-code-audit](./skills/dead-code-audit/) | Find unused functions, classes, exports, files, stale or unused dependencies, outdated and vulnerable packages, and c… |
-| [design-review](./skills/design-review/) | Review a web app or page for visual design quality — layout, spacing, typography, colour/contrast, visual hierarchy,… |
-| [deslop](./skills/deslop/) | Remove AI slop from code and pull requests. Use this skill whenever the user wants to clean up AI-generated code, rev… |
-| [dev-cleanup](./skills/dev-cleanup/) | Free disk space on a developer workstation: scan podman/docker storage, uv/npm/bun/pnpm/pip/cargo/NuGet/gradle caches… |
+| [cross-repo-discovery](./skills/cross-repo-discovery/) | Use when looking for existing functionality, libraries, or services across other local or Azure DevOps repos before a… |
+| [data-modeling-dimensional](./skills/data-modeling-dimensional/) | Use when designing or reviewing Fabricks fact/dimension tables, choosing SCD1/SCD2, placing logic across bronze/silve… |
+| [databricks-cli](./skills/databricks-cli/) | Use when running Databricks CLI operations: auth, profiles, clusters, Unity Catalog exploration, bundles, SQL executi… |
+| [databricks-sql-autotuner](./skills/databricks-sql-autotuner/) | Use when optimizing, benchmarking, or fixing slow or broken Databricks / Spark SQL queries. Triggers: "/databricks-sq… |
+| [dead-code-audit](./skills/dead-code-audit/) | Use when auditing Python or JS/TS/Vue/React repos for unused code, exports, files, stale/vulnerable dependencies, or… |
+| [design-review](./skills/design-review/) | Use when reviewing a single web page or change for visual design quality, layout, spacing, typography, contrast, or p… |
+| [deslop](./skills/deslop/) | Use when removing AI-generated code slop, redundant comments, or defensive clutter from diffs and pull requests befor… |
+| [dev-cleanup](./skills/dev-cleanup/) | Use when freeing workstation disk space: podman/docker storage, uv/bun/npm/pip/cargo/NuGet/gradle caches, stale workt… |
 | [dev-workflow](./skills/dev-workflow/) | End-to-end workflow for non-trivial coding tasks: worktree, draft PR early, implement, review, test, publish. Trigger… |
-| [duckdb](./skills/duckdb/) | Guide for working with DuckDB — CLI usage, SQL execution, reading files (CSV, Parquet, JSON, Excel), extensions (http… |
-| [ducklake](./skills/ducklake/) | Guide for working with DuckLake — the open lakehouse format and DuckDB extension that pairs a SQL catalog (metadata,… |
-| [fabricks-devops-issues](./skills/fabricks-devops-issues/) | Orchestrates Azure DevOps "Issue" work-item workflows in the Fabricks.Runtime repo — listing open issues so the user… |
-| [fabricks-devops-issues-resolver](./skills/fabricks-devops-issues-resolver/) | End-to-end resolver for Fabricks.Runtime DevOps issues that have already been diagnosed and locally fixed by the fabr… |
+| [duckdb](./skills/duckdb/) | Use when running DuckDB CLI/SQL queries, reading CSV/Parquet/JSON/Excel, loading extensions (httpfs, etc.), or queryi… |
+| [ducklake](./skills/ducklake/) | Use when working with DuckLake (DuckDB open lakehouse format pairing a SQL metadata catalog with Parquet storage), sn… |
+| [fabricks-devops-issues](./skills/fabricks-devops-issues/) | Use when listing, triaging, assigning, reporting on, or diagnosing Azure DevOps 'Issue' work items in Fabricks.Runtim… |
+| [fabricks-devops-issues-resolver](./skills/fabricks-devops-issues-resolver/) | Use when resolving Fabricks.Runtime DevOps issues already diagnosed and fixed locally by fabricks-devops-issues (bran… |
 | [fabricks-glossary](./skills/fabricks-glossary/) | Use this skill whenever company-specific jargon, acronyms, or domain terminology is needed to answer correctly. |
-| [fabricks-sql-analyzer](./skills/fabricks-sql-analyzer/) | Analyzes all SQL files in the Fabricks.Runtime repository, builds a dependency DAG, runs performance heuristics, and… |
+| [fabricks-sql-analyzer](./skills/fabricks-sql-analyzer/) | Use when analyzing SQL dependency DAGs, table row counts, EXPLAIN COST plans, or performance warnings across the Fabr… |
 | [fastapi-azure-auth](./skills/fastapi-azure-auth/) | Azure Entra ID SSO for FastAPI using cookie-based sessions (MSAL, /login → /callback → session). Trigger on: Azure AD… |
-| [fastapi-guideline](./skills/fastapi-guideline/) | Use this skill whenever working with FastAPI — building APIs, adding routes, structuring projects, streaming response… |
-| [history-lessons](./skills/history-lessons/) | Mine a mature repo's git history (reverts, commits that state a root cause, refactors, repeatedly-fixed files, option… |
-| [improve-codebase-architecture](./skills/improve-codebase-architecture/) | Scan a codebase for architectural friction and propose "deepening" refactors that turn many shallow modules into fewe… |
+| [fastapi-guideline](./skills/fastapi-guideline/) | Use when building or reviewing FastAPI apps, routes, project structure, dependencies, error handling, validation, or… |
+| [history-lessons](./skills/history-lessons/) | Use when mining a repo's git history (reverts, root-cause fixes, refactors, hot files, PR comments) to derive evidenc… |
+| [improve-codebase-architecture](./skills/improve-codebase-architecture/) | Use when reviewing a repo for architectural friction, shallow modules, pass- through layers, or hard-to-test seams. F… |
 | [init-app-stack](./skills/init-app-stack/) | Scaffold a new BMS project from a Copier template — web app (FastAPI or Axum backend + React/TanStack/@bmsuisse/ui fr… |
 | [inter-without-ai-slop](./skills/inter-without-ai-slop/) | Use Inter as a UI typeface in data-dense B2B apps (dashboards, tables, cockpits) without triggering the "generic AI d… |
-| [issue-triage](./skills/issue-triage/) | Triage business users' Azure DevOps work items: research, then mark ready for an agent or ask business/technical ques… |
-| [kull-generic-backend](./skills/kull-generic-backend/) | Kull.GenericBackend — an ASP.NET Core middleware (Kull-AG/kull-generic-backend, NuGet package Kull.GenericBackend) th… |
-| [maintenance](./skills/maintenance/) | Periodic upkeep of BMS uv/bun/Gradle/Cargo/NuGet repos, one mode per run: dead-code, bump, lint, audit, prod, nightly… |
+| [issue-triage](./skills/issue-triage/) | Use when triaging business users' Azure DevOps work items to decide readiness for agents or tag needs-business / need… |
+| [kull-generic-backend](./skills/kull-generic-backend/) | Use when working with Kull.GenericBackend ASP.NET Core middleware (NuGet, DB-stored-procedure REST endpoints, OData/f… |
+| [maintenance](./skills/maintenance/) | Use when running periodic BMS repo upkeep (/maintenance <mode>): dead-code, bump, lint, audit, prod, nightly, warning… |
 | [mockup-to-spec](./skills/mockup-to-spec/) | Turn a UI mock-up (clickable HTML, screenshots) plus requirement decks into a spec and screenshot-backed PRs for an e… |
-| [monorepo](./skills/monorepo/) | Build or extract reusable full-stack feature modules in uv and Bun monorepos. |
-| [pdf-typst](./skills/pdf-typst/) | Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst on the server, never with headl… |
-| [playwright-python](./skills/playwright-python/) | Browser automation and visual verification with Playwright in Python. Use this whenever the user wants to drive a bro… |
-| [prek](./skills/prek/) | Set up code formatting and pre-commit hooks using prek (fast Rust-based alternative to pre-commit) with prek.toml con… |
-| [python-autotuner](./skills/python-autotuner/) | Python code optimizer and error fixer: analyzes a Python file or function, rewrites it for speed and quality one chan… |
+| [monorepo](./skills/monorepo/) | Use when building or extracting reusable full-stack feature modules in uv and Bun monorepos. |
+| [pdf-typst](./skills/pdf-typst/) | Use when generating server-side PDFs (invoices, reports, letters, labels) from data or templates with Typst instead o… |
+| [playwright-python](./skills/playwright-python/) | Use when automating or visually verifying web pages with Playwright in Python: screenshots, DOM dumps, accessibility… |
+| [prek](./skills/prek/) | Use when configuring prek (fast Rust pre-commit alternative), prek.toml, formatters (ruff, biome, sqlfmt), or secret… |
+| [python-autotuner](./skills/python-autotuner/) | Use when optimizing, benchmarking, simplifying, or fixing slow or broken Python files or functions. Triggers: "/pytho… |
 | [python-background](./skills/python-background/) | Background work in Python/FastAPI apps: when a BackgroundTask is enough and when to use a Postgres queue (pgqueuer).… |
-| [remove-ai-writing](./skills/remove-ai-writing/) | "Detect and surgically fix AI writing patterns in English, German, French, or Italian text. Use this skill whenever t… |
+| [remove-ai-writing](./skills/remove-ai-writing/) | Use when removing AI writing tells or stiff phrasing from EN/DE/FR/IT prose ('de-slop my text', 'make this more human… |
 | [rich-data-tables](./skills/rich-data-tables/) | Use when building a table, list view or dashboard panel of records with amounts, dates or statuses, before rendering… |
-| [scientific-revision](./skills/scientific-revision/) | Use this skill whenever the user wants to verify, revise, or improve a scientific essay, academic paper, or any writt… |
-| [spark-connect](./skills/spark-connect/) | Guide for running PySpark code locally against a remote Databricks cluster via Spark Connect (databricks-connect). Us… |
-| [sql-optimization](./skills/sql-optimization/) | "Universal SQL performance optimization assistant for comprehensive query tuning, indexing strategies, and database p… |
+| [scientific-revision](./skills/scientific-revision/) | Use when verifying citations, CrossRef/Scholar references, bibliography consistency, and prose quality in academic pa… |
+| [spark-connect](./skills/spark-connect/) | Use when running PySpark locally against a remote Databricks cluster via Spark Connect (databricks-connect, get_spark… |
+| [sql-optimization](./skills/sql-optimization/) | Use when tuning slow SQL queries, designing indexes, or analyzing execution plans across MySQL, PostgreSQL, SQL Serve… |
 | [tanstack-best-practices](./skills/tanstack-best-practices/) | TanStack Query and Router in React: query keys, staleTime, invalidation, mutations, cancelling requests, type-safe ro… |
 | [tear](./skills/tear/) | Property-based tests (@anomaly/tear/pbt, tear-pbt) and deterministic concurrency/model tests (tear-host, tear test) w… |
-| [testing-strategy](./skills/testing-strategy/) | Decide what kind of test to write and in what order for a backend feature: HTTP-level first, then Playwright e2e for… |
+| [testing-strategy](./skills/testing-strategy/) | Use when adding or reviewing tests for a backend endpoint or user-facing flow (HTTP-level and Playwright e2e playbook… |
 <!-- SKILLS_TABLE_END -->
 
 ---

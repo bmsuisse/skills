@@ -1,14 +1,8 @@
 ---
 name: codebase-design
 description: >
-  Shared vocabulary and principles for designing deep modules (module,
-  interface, depth, seam, adapter, leverage, locality). Use whenever the user
-  wants to design or improve a module's interface, decide where a seam or
-  boundary goes, make code more testable or easier for AI to navigate, split or
-  merge modules, or asks about "deep vs shallow modules", "ports and adapters",
-  "design it twice", or "deletion test". Also load it from other skills (e.g.
-  improve-codebase-architecture) that need this vocabulary. Adapted from Matt
-  Pocock's codebase-design skill.
+  Use when designing module boundaries, seams, adapters, or deep modules, or
+  when editing CONTEXT.md / ADRs needing shared architectural vocabulary.
 ---
 
 # Codebase Design

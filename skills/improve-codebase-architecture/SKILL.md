@@ -1,16 +1,9 @@
 ---
 name: improve-codebase-architecture
 description: >
-  Scan a codebase for architectural friction and propose "deepening"
-  refactors that turn many shallow modules into fewer deep ones, so the code is
-  easier to test and easier for humans and AI to navigate. Presents candidates
-  as a visual HTML report, then walks through the chosen one. Use whenever the
-  user wants an architecture review, says the codebase is hard to navigate or
-  test, has too many tiny files or pass-through layers, asks "where should we
-  refactor", "what is the biggest design smell", "improve the architecture",
-  "find refactoring opportunities", "make this more testable", or wants to
-  decide where a module boundary or seam should go — even if they never say
-  "architecture". For line-level readability use clean-code instead.
+  Use when reviewing a repo for architectural friction, shallow modules, pass-
+  through layers, or hard-to-test seams. For line-level readability, use
+  clean-code.
 ---
 
 # Improve Codebase Architecture

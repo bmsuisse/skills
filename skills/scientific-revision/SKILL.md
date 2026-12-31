@@ -1,7 +1,10 @@
 ---
 name: scientific-revision
 plugin: writing
-description: Use this skill whenever the user wants to verify, revise, or improve a scientific essay, academic paper, or any written document. It checks citation consistency, verifies bibliography entries via CrossRef and Google Scholar/Semantic Scholar, and detects AI-generated writing patterns (slop). Trigger this skill whenever the user mentions 'check citations', 'verify references', 'scientific revision', 'revise essay', 'clean up writing', 'check for AI slop', 'improve writing quality', 'check google scholar', or 'review my paper', especially in academic or professional writing contexts.
+description: >
+  Use when verifying citations, CrossRef/Scholar references, bibliography
+  consistency, and prose quality in academic papers or essays. For standalone
+  prose de-slopping, use remove-ai-writing.
 ---
 
 # Scientific Revision Skill
@@ -17,18 +20,18 @@ Works with any document that has a bibliography/references section. Supports APA
 
 ## Scripts
 
-All scripts live in `.agents/skills/scientific-revision/scripts/`. Pass the document path as the first argument; all scripts default to `docs/essay/essay.md` if omitted.
+All scripts live in `<skill-dir>/scripts/`. Pass the document path as the first argument; all scripts default to `docs/essay/essay.md` if omitted.
 
 ### 1. Citation Checker
 ```bash
-python .agents/skills/scientific-revision/scripts/check_citations.py [path/to/document.md]
+uv run python <skill-dir>/scripts/check_citations.py [path/to/document.md]
 ```
 - Finds citations in text missing from bibliography — and **suggests alternatives** from the bibliography that might be the intended reference.
 - Finds bibliography entries never cited in the text.
 
 ### 2. Bibliography Verification (CrossRef)
 ```bash
-python .agents/skills/scientific-revision/scripts/verify_crossref.py [path/to/document.md]
+uv run python <skill-dir>/scripts/verify_crossref.py [path/to/document.md]
 ```
 - Queries the CrossRef API to verify each bibliography entry is a real publication.
 - Generates a `citation_report.md` in the same directory as the input file.
@@ -36,7 +39,7 @@ python .agents/skills/scientific-revision/scripts/verify_crossref.py [path/to/do
 
 ### 3. Bibliography Verification (Google Scholar / Semantic Scholar)
 ```bash
-python .agents/skills/scientific-revision/scripts/verify_scholar.py [path/to/document.md]
+uv run --with httpx python <skill-dir>/scripts/verify_scholar.py [path/to/document.md]
 ```
 - Uses the Semantic Scholar API via `httpx` (no library dependency issues).
 - Optionally cross-checks with Google Scholar via `scholarly` (install with `uv add scholarly`).
@@ -47,12 +50,13 @@ python .agents/skills/scientific-revision/scripts/verify_scholar.py [path/to/doc
 
 ### 4. Writing Quality Checker
 ```bash
-python .agents/skills/scientific-revision/scripts/check_writing.py [path/to/document.md]
+uv run python <skill-dir>/scripts/check_writing.py [path/to/document.md]
 ```
 - Flags AI slop phrases (e.g., "delve into", "it is worth noting", "seamlessly", "leverage").
 - Detects terminology inconsistencies (e.g., mixing "dataset" and "data set").
 - Flags repetitive sentence/paragraph starters.
 - Reports line numbers so issues are easy to locate.
+- Pattern catalog: [`references/slop_patterns.md`](references/slop_patterns.md) (consult when explaining flagged patterns or proposing targeted rewrites).
 
 ## Supported Section Headers
 

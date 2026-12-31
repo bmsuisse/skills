@@ -1,7 +1,10 @@
 ---
 name: pdf-typst
 plugin: coding
-description: Generate PDFs (invoices, reports, letters, labels) from data or a template with Typst on the server, never with headless Chromium or page.pdf(). A window.print() button in the browser is fine.
+description: >
+  Use when generating server-side PDFs (invoices, reports, letters, labels)
+  from data or templates with Typst instead of headless Chromium or
+  page.pdf().
 ---
 
 # PDFs with Typst

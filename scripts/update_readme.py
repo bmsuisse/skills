@@ -26,8 +26,8 @@ def parse_frontmatter(skill_md: Path) -> dict[str, str]:
             key, _, value = line.partition(":")
             key = key.strip()
             value = value.strip()
-            # Handle YAML block scalars: > (folded) and | (literal)
-            if value in (">", "|"):
+            # Handle YAML block scalars: >, >-, |, |-
+            if value in (">", ">-", "|", "|-"):
                 block_lines = []
                 i += 1
                 while i < len(lines) and (lines[i].startswith(" ") or lines[i] == ""):

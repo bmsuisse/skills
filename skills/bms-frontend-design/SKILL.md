@@ -2,23 +2,10 @@
 name: bms-frontend-design
 plugin: ui
 description: >
-  The BMS visual identity for internal web apps, built on the shared
-  `@bmsuisse/ui` (sidebar/nav, form, dialog, and other primitives) and
-  `@bmsuisse/datagrid` (`<DataGrid>`/`<TreeDataGrid>`) packages — plus the
-  brand tokens (BMS red accent, background/surface scale, border-radius
-  scale, typography) every app still has to define itself, and the
-  Heroicons `24/outline` icon set with a curated concept-to-icon mapping.
-  Use this whenever scaffolding a new internal BMS app's UI, building or
-  restyling a sidebar/nav, picking colors for a new app, styling a data
-  table or grid, choosing icons, making a layout responsive/mobile-friendly,
-  or reviewing frontend code for visual consistency with other BMS apps.
-  Trigger on requests like "make this look like our other internal tools",
-  "add a sidebar nav", "what colors should I use", "style this table", "what
-  icon should I use for X", "how do I make this responsive", or "set up the
-  theme" for a BMS app — even if the user doesn't say "design system"
-  explicitly. Supersedes generic frontend-aesthetic advice (e.g. "pick a
-  bold, unique look per app") for anything under the BMS brand — the point
-  here is consistency across apps, not differentiation.
+  Use when building or restyling internal BMS web app UIs with @bmsuisse/ui,
+  @bmsuisse/datagrid, BMS brand tokens, sidebars, icons (Heroicons
+  24/outline), or responsive layouts. Supersedes generic frontend-design
+  aesthetics.
 ---
 
 # BMS Frontend Design

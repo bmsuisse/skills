@@ -1,16 +1,9 @@
 ---
 name: dead-code-audit
 description: >
-  Find unused functions, classes, exports, files, stale or unused dependencies,
-  outdated and vulnerable packages, and circular imports in Python and
-  TypeScript/JS/Vue/React projects, using vulture, ruff, deptry, knip, madge
-  and friends via ready-made scripts, then verify each finding before deleting
-  anything. Use whenever the user wants to clean up a repo, remove dead code,
-  find unused code or dependencies, check for outdated or stale libraries,
-  shrink a codebase, or asks "what can we delete", "is this function used",
-  "unused imports", "dependency audit", "tech debt cleanup" — even if they never
-  say "dead code". Pairs with clean-code, improve-codebase-architecture and
-  duplicatecode for the other cleanup signals.
+  Use when auditing Python or JS/TS/Vue/React repos for unused code, exports,
+  files, stale/vulnerable dependencies, or circular imports ('what can we
+  delete').
 ---
 
 # Dead Code Audit
