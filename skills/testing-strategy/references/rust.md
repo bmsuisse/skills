@@ -15,8 +15,8 @@ Then run only the tests affected by your changes:
 | Tool / flag | Command | What it gives you |
 |---|---|---|
 | **`cargo-nextest`** | `cargo nextest run -E 'test(<name>)'` | Fast process-per-test parallel runner; standard local and CI runner. |
-| **Reverse deps (`rdeps`)** | `cargo nextest run -E 'rdeps(<crate>)'` | Runs `<crate>` plus all transitive workspace dependents, skipping untouched crates. |
-| **Rerun failures (`-R latest`)** | `cargo nextest run -R latest` | Reruns only failed/not-run tests from the last recorded run (require `cargo-nextest >= 0.9.150` for structured build-scope hardening, `RUSTSEC-2026-0412`). |
+| **Reverse deps (`rdeps`)** | `cargo nextest run -p <affected crates...> -E 'rdeps(<crate>)'` | Runs `<crate>` plus transitive workspace dependents; `-E` filters *after* compiling the workspace, so pair with `-p` (or use `cargo-test-changed`, `cargo-rail`, or a `cargo metadata` wrapper) to skip compiling untouched crates. Pass filter strings *before* `--`. |
+| **Rerun failures (`-R latest`)** | `cargo nextest run -R latest` | Reruns only failed/not-run tests from the last recorded run (opt in via `~/.config/nextest/config.toml`: `[experimental] record = true` and `[record] enabled = true`; require `cargo-nextest >= 0.9.150` for structured build-scope hardening, `RUSTSEC-2026-0412`). |
 | **`cargo-test-changed`** | `cargo test-changed -d` | Diffs Git, finds changed crates + transitive dependents (`--with-dependents`), and runs only those. |
 | **`cargo-rail`** | `cargo rail test` | Workspace graph change detection paired with `cargo-nextest` in larger monorepos. |
 | **`determinator`** | library crate (Oxide/Facebook graph lib) | Programmatic affected-package computation from `cargo metadata` for custom CI planners. |
@@ -25,8 +25,9 @@ Then run only the tests affected by your changes:
 **Traps to watch:**
 
 - **Invisible non-Rust inputs:** crate-level selection (`rdeps(...)`, `cargo-test-changed`, `cargo-rail`) only tracks Cargo workspace dependencies. Changes in `database/*.sql`, `.test_data.json`, or `frontend/` do not mark crates dirty — run API/DB integration tests explicitly when SQL changes.
-- **Process-per-test isolation:** `cargo-nextest` runs each test in its own process, so an in-process `Mutex` will **not** serialize tests sharing a Postgres DB. Give each test unique keys, its own schema, or a rolled-back transaction (use `test-group` in `.config/nextest.toml` only when a test genuinely needs exclusive access to a shared external resource).
+- **Process-per-test isolation:** `cargo-nextest` runs each test in its own process, so an in-process `Mutex` will **not** serialize tests sharing a Postgres DB. Give each test unique keys, its own schema, or a rolled-back transaction (use `test-group` in `.config/nextest.toml` only when a test genuinely needs exclusive access to a shared external resource). It also surfaces hidden cross-test `OnceLock`/global-init coupling and pays cold `LazyLock`/`OnceLock` init per test inside tight timeouts — pre-warm before timing and benchmark `OnceLock`-heavy binaries before switching CI.
 - **One integration target:** keep HTTP integration tests under `tests/api/main.rs` with submodules (`tests/api/users.rs`, `tests/api/orders.rs`) so Cargo does not compile and link a separate binary per file.
+- **CI config (`.config/nextest.toml`):** under `[profile.ci]`, set `fail-fast = false`, `failure-output = "immediate-final"`, and `slow-timeout` with `terminate-after`; emit JUnit via `[profile.ci.junit]` for Azure DevOps `PublishTestResults@2` (multi-pass runs overwrite `junit.xml` unless merged or given separate paths).
 
 ## 2. Property, stateful, and concurrency tests (`tear` first)
 
@@ -57,6 +58,9 @@ For every property, model, or race test:
 
 Run on demand or nightly (not as a blocking PR gate on large workspaces), targeting parsers, domain/pricing calculations, and authorization rules:
 
-```bash
-cargo mutants --in-diff <(git diff origin/main...) --test-tool=nextest
+```sh
+diff_file="$(mktemp)"
+trap 'rm -f "$diff_file"' EXIT
+git diff origin/dev... > "$diff_file"
+cargo mutants --in-diff "$diff_file" --test-tool=nextest
 ```

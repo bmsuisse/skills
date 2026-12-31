@@ -9,7 +9,7 @@ Run static checks first, then only the tests for what changed:
 ```bash
 uv run ruff check && uv run ty check
 uv run pytest path/to/test_file.py
-uv run pytest --lf  # rerun only failures from the last run
+uv run pytest --lf --lfnf=none  # rerun only failures (plain --lf runs all if last run had 0 failures)
 ```
 
 When a repo's root `tests/conftest.py` boots Postgres or a `TestClient` via `autouse=True` session fixtures, iterate fast on pure property tests with `uv run pytest --noconftest path/to/test_file.py` (then run normal `pytest` afterwards).
@@ -71,7 +71,7 @@ Keep these out of blocking PR gates and avoid bloating `pyproject.toml`:
 
 - **OpenAPI fuzzing (`schemathesis`):** run against a disposable DB with external services faked and a real auth header. Start with `--checks not_a_server_error` (`uvx` ignores `pyproject.toml`'s `exclude-newer` cooldown, so pin versions or set `UV_EXCLUDE_NEWER`):
   ```bash
-  uvx schemathesis==<pinned> run http://localhost:8000/openapi.json \
+  uvx --exclude-newer "5 days" schemathesis==<pinned> run http://localhost:8000/openapi.json \
     --checks not_a_server_error --include-method GET --max-examples 20 \
     -H "Authorization: Bearer $TEST_TOKEN"
   ```
