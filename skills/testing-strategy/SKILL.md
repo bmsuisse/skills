@@ -3,11 +3,11 @@ name: testing-strategy
 plugin: coding
 description: >
   Decide what kind of test to write and in what order for a backend feature:
-  HTTP-level first, then Playwright e2e for the same flow. Use whenever
-  adding or reviewing tests for an API endpoint or a user-facing flow, when
-  the user asks "how should I test this", "add tests for X", "write an e2e
-  test", or when a PR is missing test coverage. Not a Postgres setup guide —
-  see the pgdevkit skill for that.
+  HTTP-level first, then Playwright e2e for the same flow, with Python and Rust
+  playbooks. Use whenever adding or reviewing tests for an API endpoint or a
+  user-facing flow, when the user asks "how should I test this", "add tests for
+  X", "write an e2e test", or when a PR is missing test coverage. Not a
+  Postgres setup guide — see the pgdevkit skill for that.
 ---
 
 # Testing strategy
@@ -73,7 +73,10 @@ unless there's a very good reason (e.g. suspecting a cross-test interaction
 that only shows up running everything together) — it's slow, and green
 locally doesn't replace a green CI run anyway. Run only the tests for what
 changed: the specific file(s) you touched, or the specific new test(s) you
-just wrote (Rust: `cargo test --test <file> <name>`, or `cargo nextest run -E 'test(<name>)'`).
+just wrote (Python: `pytest --lf` locally / `bdt ci plan` in CI, see
+[references/python.md](references/python.md); Rust: `cargo test --test <file> <name>`,
+or `cargo nextest run` with `-E 'rdeps(<crate>)'` / `-R latest`, or
+`cargo-test-changed` / `cargo-rail`, see [references/rust.md](references/rust.md)).
 
 ## Mock only when unavoidable
 
@@ -99,6 +102,10 @@ them to get green; see `dev-workflow/references/blind-tests.md`.
 A test that is committed should test at minimum 100 LoC, or some complex algorithm or real user interaction in e2e. No pointless tests.
 Trivial tests that just retest what the code already says are something you put in a test*_temp.py/ts - it's fine to test yourself, but should be in gitignore and can be thrown away once green.
 
-## Property and concurrency tests (`tear`)
+## Language playbooks, property and concurrency tests
 
-For **security guards, parsers, validators, or serializers** (where edge-case inputs break hand-picked examples) and **stateful concurrent engines** (caches, locks, rate limiters, workflows, OCC), pair the HTTP/e2e pyramid with deterministic `tear` property tests (`tear-pbt` / `@anomaly/tear/pbt`) or concurrency models (`tear-host` / `tear test`). See [tear](../tear/SKILL.md).
+For **security guards, parsers, validators, or serializers** (where edge-case inputs break hand-picked examples) and **stateful concurrent engines** (caches, locks, rate limiters, workflows, OCC), pair the HTTP/e2e pyramid with property tests, concurrency/race tests, and a planted-bug check:
+
+- **Python** (`uv`, `ruff`, `ty`, `pytest`, Hypothesis, real-Postgres races, `Protocol` fakes, Schemathesis): [references/python.md](references/python.md)
+- **Rust** (`cargo-nextest`, `rdeps`/`-R latest`, `cargo-test-changed`/`cargo-rail`, `tear`, real-Postgres races, `cargo-mutants`): [references/rust.md](references/rust.md)
+- **TypeScript, Rust, Swift** deterministic property tests (`tear-pbt` / `@anomaly/tear/pbt`) and concurrency models (`tear-host` / `tear test`): [tear](../tear/SKILL.md)

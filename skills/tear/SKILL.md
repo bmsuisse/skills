@@ -14,6 +14,8 @@ tear finds bugs by generating inputs (property tests) or sequences of actions (m
 
 The examples below are TypeScript. For Rust and Swift, follow the linked pages and examples. Docs (the book): https://github.com/anomalyco/tear/blob/dev/web/book/src/content/docs — start with `start/choosing-a-layer.mdx`.
 
+For **Python** (no shipped tear binding yet), see [testing-strategy/references/python.md](../testing-strategy/references/python.md) for Hypothesis properties, stateful models, real-Postgres races, and planted-bug checks.
+
 ## Work in passes
 
 Don't write an exhaustive test first. Start small, see it work, and go deeper only when the small one finds nothing.
