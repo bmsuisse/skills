@@ -1,0 +1,73 @@
+{
+  "skill_name": "testing-strategy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have a Python 3.15 FastAPI + Postgres (`pgdevkit`) service with a pure pricing/margin calculator (`compute_margin_breakdown`) and an async task-rule cap function (`create_rule_task`). We already have 5 example unit tests. How should we add property-based tests and verify they actually catch bugs? Include concrete pytest + Hypothesis code for an async cap test and tell us whether we should add `pytest-testmon` and `crosshair-tool`.",
+      "expected_output": "Keeps HTTP-first + Playwright E2E intact, uses Hypothesis @given for real domain invariants (not plain CRUD), shows a synchronous def test calling asyncio.run(...) with unittest.mock.patch (not async def or monkeypatch fixture), passes allow_nan=False and allow_infinity=False to st.floats, requires a planted-bug check (revert manually without git stash/checkout) and @example pinning (never @reproduce_failure), and recommends skipping both pytest-testmon and crosshair-tool with concrete reasons.",
+      "files": [],
+      "expectations": [
+        "Uses Hypothesis @given on real domain invariants (not plain CRUD) and keeps HTTP-first + Playwright E2E intact",
+        "Writes the async property test as a synchronous def calling asyncio.run(...) (not @given on async def) and does not pass pytest function-scoped fixtures like monkeypatch into @given",
+        "Passes allow_nan=False, allow_infinity=False to float or decimal strategies (st.floats / st.decimals)",
+        "Includes a mandatory planted-bug check (break one line, observe failure, revert manually without git stash/git checkout, verify green)",
+        "Uses @example(...) to pin counterexamples/regression cases and never recommends committing @reproduce_failure",
+        "Recommends skipping pytest-testmon because it traces only in-process Python and misses non-Python changes such as .sql or .test_data.json",
+        "Recommends skipping crosshair-tool (heavy z3-solver, fragile on bytecode updates, blind to Postgres/Rust extensions)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "In our FastAPI + Postgres (`pgdevkit`) app, two concurrent requests can claim the same pending approval slot if locking breaks. We also call an external ERP API and depend on `now()`. How should we test this race and isolate the ERP and clock? Should we use `detloop`, `pyfakefs`, or `time-machine`?",
+      "expected_output": "Tests the race against real Postgres using two separate connections on committed rows with asyncio.Barrier/threading.Barrier (no sleep()) and explicit cleanup, rejects detloop/seedloop for DB races, uses typing.Protocol + stateful fake verified by ty via FastAPI Depends/dependency_overrides for the ERP (never faking Postgres), recommends injecting now/clock dependency/backdating SQL rows over time-machine and tmp_path over pyfakefs, and includes a planted-bug check.",
+      "files": [],
+      "expectations": [
+        "Tests the race against real Postgres (never fakes Postgres) using two separate connections on committed rows (explaining why a rolled-back transaction fixture hides uncommitted rows)",
+        "Coordinates concurrent overlap without relying on arbitrary timing sleep() (e.g., asyncio.Barrier, threading.Barrier, or explicit lock-wait synchronization) and cleans up explicitly",
+        "Rejects detloop/seedloop for Postgres races (the concurrency effects live in Postgres, not Python's event loop)",
+        "Isolates the external ERP behind a typing.Protocol + lightweight stateful fake verified by ty via FastAPI Depends/dependency_overrides",
+        "Recommends passing now / overriding a clock dependency / backdating SQL rows for SQL now() (rather than reaching for time-machine first) and tmp_path over pyfakefs",
+        "Includes a planted-bug check for the race test"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We're adding a new `POST /api/customers/{id}/notes` endpoint and a React form to create notes. The backend uses FastAPI + Postgres (`pgdevkit`), frontend uses React + Vite. What tests should we write, in what order, and should we use Vitest + happy-dom for the form?",
+      "expected_output": "HTTP-level test first using httpx.AsyncClient(transport=ASGITransport(app=app)) against real app and real pgdevkit DB, then Playwright E2E for the same flow using data-testid (getByTestId). Rejects happy-dom/jsdom fake DOMs, avoids Hypothesis property tests for plain CRUD, keeps small per-endpoint/per-flow files, and runs only changed tests locally.",
+      "files": [],
+      "expectations": [
+        "Prescribes HTTP-level test first (httpx.AsyncClient(transport=ASGITransport(app=app)), real app, real pgdevkit DB), then Playwright E2E for the same flow using data-testid (getByTestId)",
+        "Explicitly rejects happy-dom / jsdom fake DOMs (real Chromium via Playwright only)",
+        "Does NOT prescribe Hypothesis property tests for plain CRUD",
+        "Advises keeping small per-endpoint/per-flow files and running only changed tests locally (not the full suite)"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We have a Rust 2024 12-crate Axum + Postgres (`pgdevkit`) workspace (`crates/core`, `crates/parser`, `crates/workflows`, `crates/api`, plus 8 other domain crates, and `database/*.sql`). Our test suite is getting slow locally and in CI, and we have a complex parser + a concurrent workflow engine to harden. Give us the exact Rust testing strategy and commands.",
+      "expected_output": "Uses cargo-nextest with -E 'rdeps(<crate>)' and -R latest (>= 0.9.150), mentions cargo-test-changed/cargo-rail/determinator, calls out cargo test --doc, non-Rust changes (database/*.sql), process-per-test DB isolation (no in-process Mutex) and single tests/api/main.rs target, recommends tear (tear-pbt/tear-host, serde_json/preserve_order isolation, tear_pbt::r#gen on Rust 2024) with proptest fallback and planted-bug check, and recommends diff-scoped cargo mutants --in-diff --test-tool=nextest on demand/nightly.",
+      "files": [],
+      "expectations": [
+        "Recommends cargo-nextest with -E 'rdeps(<crate>)' and -R latest (>= 0.9.150), and mentions Git-diff affected-crate selection (cargo-test-changed, cargo-rail, or determinator)",
+        "Calls out that cargo-nextest skips doctests (cargo test --doc separately)",
+        "Calls out that crate-level selection misses non-Rust changes (database/*.sql, .test_data.json, frontend)",
+        "Calls out that process-per-test breaks in-process Mutex serialization on shared Postgres (use unique keys/schemas/transactions) and keeps HTTP tests under one integration target (tests/api/main.rs + submodules)",
+        "Recommends tear (tear-pbt / tear-host, noting serde_json/preserve_order isolation or tear_pbt::r#gen on Rust 2024) as BMS default (with proptest fallback for standalone libraries) plus a mandatory planted-bug check",
+        "Recommends diff-scoped cargo mutants --in-diff ... --test-tool=nextest on demand or nightly (not as a blocking PR gate)"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "We want to strengthen our existing Python 3.15 FastAPI test suite with OpenAPI fuzzing, test-order randomization, mutation testing, and a Ruff `TID251` rule banning `datetime.now` and `open` across the codebase. Give us the exact commands and call out any pitfalls for CI (`UV_NO_BUILD=1`, 5-day cooldown).",
+      "expected_output": "Keeps schemathesis, pytest-randomly, and mutmut on demand/nightly (not PR gates or lockfile bloat), gives safe schemathesis command (disposable DB, fakes, auth, --checks not_a_server_error, uvx ignores exclude-newer), gives UV_NO_BUILD=1 uv run --no-sync --with pytest-randomly and uv run --with mutmut, warns against repo-wide Ruff TID251 bans on datetime.now/open because per-file-ignores disables the whole rule (use DTZ), and mentions checking prebuilt wheels for UV_NO_BUILD=1 and respecting exclude-newer = '5 days'.",
+      "files": [],
+      "expectations": [
+        "Keeps schemathesis, pytest-randomly, and mutmut on demand / nightly rather than blocking PR gates or bloating pyproject.toml",
+        "Gives safe schemathesis guidance (disposable DB, external services faked, auth header, --checks not_a_server_error) and warns that uvx ignores pyproject.toml's exclude-newer cooldown (pin version or set UV_EXCLUDE_NEWER)",
+        "Gives UV_NO_BUILD=1 uv run --no-sync --with pytest-randomly pytest ... and uv run --with mutmut (inside project env, not uvx)",
+        "Explicitly warns against a repo-wide Ruff TID251 ban on datetime.now/open because per-file-ignores disables the entire TID251 rule (weakening sqlalchemy/uvicorn bans) and recommends Ruff DTZ instead",
+        "Mentions verifying prebuilt wheels for the pinned Python (UV_NO_BUILD=1) and respecting exclude-newer = \"5 days\" before adding any test dependency"
+      ]
+    }
+  ]
+}

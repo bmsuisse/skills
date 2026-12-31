@@ -30,9 +30,9 @@ Then run only the tests affected by your changes:
 
 ## 2. Property, stateful, and concurrency tests (`tear` first)
 
-- **Default for BMS repos (`tear`):** use `tear-pbt` for property tests and `tear-host` + `tear test` for stateful/concurrent models with automatic shrinking and `tpbt1_` replay tokens. See [tear](../../tear/SKILL.md) — including the BMS notes to isolate `tear-pbt` in its own `[workspace]` package (so `serde_json/preserve_order` does not leak across the workspace) and import `tear_pbt::r#gen` on Rust 2024.
+- **Default for BMS repos (`tear`):** use `tear-pbt` for property tests and `tear-host` + `tear test` for stateful/concurrent models with automatic shrinking and `tpbt1_` replay tokens. See [tear](../../tear/SKILL.md) — including the BMS notes to isolate `tear-pbt` in its own `[workspace]` package (so `serde_json/preserve_order` does not leak across the workspace; note root `cargo nextest` and `rdeps(...)` will not see it, so add an explicit CI step for it) and import `tear_pbt::r#gen` on Rust 2024.
 - **Pure-Rust fallback (`proptest`):** fine for standalone library crates that should run solely under `cargo nextest` with no external `tear` CLI.
-- **Real Postgres races:** use two pooled connections against **committed** rows coordinated with `tokio::sync::Barrier` (never `sleep()`), clean up explicitly, and assert the final DB state.
+- **Real Postgres races:** use two pooled connections against **committed** rows coordinated with `tokio::sync::Barrier` (never `sleep()`), clean up explicitly, and assert the final DB state. Repeat with `cargo nextest run -E 'test(<race_test>)' --stress-count 50` (a single run with a barrier does not guarantee DB scheduling overlap).
 - **Specialized concurrency/DST crates (only when justified — never for Axum + Postgres CRUD):**
   - **`turmoil`:** deterministic Tokio network simulation (partitions, packet loss, jitter) for multi-node distributed protocols.
   - **`loom` / `shuttle`:** exhaustive (`loom`) or randomized (`shuttle`) thread-interleaving checks for custom lock-free or complex concurrent primitives.
